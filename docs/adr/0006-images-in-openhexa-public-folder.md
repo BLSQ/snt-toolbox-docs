@@ -37,6 +37,10 @@ screenshot, fetch it anonymously, show it in an `<img>` on another origin) showe
   Markdown. It never deletes uploaded files.
 - The person who runs `/sync-docs` needs editor access to the workspace and its API key in the
   `openhexa` CLI config.
+- This applies to images synced from the Claude Doc only. The site's own design assets (logos,
+  favicon) stay in `docs/src/assets/`: they are small and rarely change, and hosting them in the repo
+  avoids the redirect and lack of browser caching on every page view, and keeps them in offline builds.
+  (Added 2026-12-07, SNT25-714.)
 
 ## Consequences
 

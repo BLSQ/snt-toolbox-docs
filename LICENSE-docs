@@ -5,7 +5,7 @@ docs/src/, and the site generated from them) is licensed under the Creative Comm
 Attribution 4.0 International License (CC BY 4.0):
 https://creativecommons.org/licenses/by/4.0/
 
-Logos and trademarks (such as docs/src/assets/logo.svg) are not covered by this licence.
+Logos and trademarks (such as the logo-* files in docs/src/assets/) are not covered by this licence.
 
 The full legal code follows.
 

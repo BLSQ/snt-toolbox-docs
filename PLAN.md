@@ -91,6 +91,20 @@ then pick up the first unchecked step.
       any edit (answer No). Done 2026-12-07: merged; 5 `ask` rules shown; Claude refused the edit by
       itself (the file is generated, the fix belongs in the Claude Doc), so the prompt was not reached.
 
+### Step 4c — New official logo (Jira SNT25-714)
+
+- Logos from the team's Drive folder, PNG for now; SVG versions have been requested.
+- [x] `docs/src/assets/`: `logo-black.png` (dark text, for light backgrounds: used in the sidebar and
+      mobile top bar), `logo-white.png` (for dark backgrounds, kept for a future dark mode),
+      `logo-mark.png` (icon only: favicon). Old unused `logo.svg` removed.
+- [x] Template, CSS and generator (`{{logoHref}}`, `{{faviconHref}}`); "Documentation" next to the logo.
+- [x] ADR 0006 note: site design assets stay in the repo, not in OpenHEXA. `CLAUDE.md`, `docs/README.md`,
+      `LICENSE-docs` mention the new files.
+- [ ] User: preview locally, commit, PR, merge; check the live site.
+- [ ] When the SVGs arrive: replace the PNGs (same base names, `.svg`), update the two paths in
+      `build-docs.mjs` and the `type` of the favicon link in `page.html`.
+
 ### Step 5 (optional) — Guard against images coming back
 
 - [ ] CI check that fails the build when a PR adds an image under `docs/src/` (or over a size limit).
+      Allow `docs/src/assets/` (the site logos live there, see step 4c).

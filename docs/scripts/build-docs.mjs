@@ -298,7 +298,10 @@ async function main() {
       const outFileAbs = path.join(langOutDir, page.outputRelPath);
       await ensureDir(path.dirname(outFileAbs));
 
-      const cssHref = toHref(path.join(lang, page.outputRelPath), "styles.css");
+      const fromPage = path.join(lang, page.outputRelPath);
+      const cssHref = toHref(fromPage, "styles.css");
+      const logoHref = toHref(fromPage, path.join("assets", "logo-black.png"));
+      const faviconHref = toHref(fromPage, path.join("assets", "logo-mark.png"));
 
       const html = template
         .replaceAll("{{htmlLang}}", escapeHtml(lang))
@@ -310,6 +313,8 @@ async function main() {
           escapeHtml(toHref(page.outputRelPath, homeRelPath)),
         )
         .replaceAll("{{cssHref}}", escapeHtml(cssHref))
+        .replaceAll("{{logoHref}}", escapeHtml(logoHref))
+        .replaceAll("{{faviconHref}}", escapeHtml(faviconHref))
         .replaceAll("{{languageSwitch}}", languageSwitch);
 
       await fs.writeFile(outFileAbs, html, "utf8");
@@ -327,7 +332,7 @@ async function main() {
   // Root index.html redirects to the default language, or the first one that exists.
   const rootIndex =
     langs.length === 0
-      ? `<!doctype html><meta charset="utf-8"><title>SNT Explorer Documentation</title><p>No pages yet.</p>`
+      ? `<!doctype html><meta charset="utf-8"><title>SNT Toolbox Documentation</title><p>No pages yet.</p>`
       : redirectPage(`./${langs.includes(DEFAULT_LANG) ? DEFAULT_LANG : langs[0]}/index.html`);
   await fs.writeFile(path.join(BUILD_DIR, "index.html"), rootIndex, "utf8");
 
