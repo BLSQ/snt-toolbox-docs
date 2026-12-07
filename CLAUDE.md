@@ -29,8 +29,9 @@ GitHub Pages on every push to `main`.
 - Never edit `docs/build/`: it is generated output.
 - Before claiming a change works, run `npm run docs:build` and check its output.
 
-`.claude/settings.json` denies the git/GitHub write commands, `rm -rf` and edits to `docs/build/`.
-These deny patterns are a **safety net, not a sandbox**: they match command text and can be
+`.claude/settings.json` denies the git/GitHub write commands, `rm -rf` and edits to `docs/build/`,
+and asks the user before any edit to `docs/src/` and any run of `sync.mjs`.
+These patterns are a **safety net, not a sandbox**: they match command text and can be
 bypassed by a differently worded command. The rule above is what counts; do not look for ways
 around the patterns.
 

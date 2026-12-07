@@ -80,8 +80,15 @@ then pick up the first unchecked step.
       removed from `allowed-tools`; dry run, summary and an explicit "publish?" question before the real run.
 - [x] `.claude/settings.json`: `ask` rule for `sync.mjs`, so every run prompts.
 - [x] `CLAUDE.md` rule and `CONTRIBUTING.md` step 2: structural work never changes `docs/src/<lang>/`.
-- [ ] User: commit; then in a new Claude Code session check `/permissions` shows the `ask` rules and
-      that Claude cannot start `/sync-docs` on its own.
+- [x] User: committed (in PR #7). Checked 2026-12-07 in a new session: `/permissions` shows the 3 `ask`
+      rules for `sync.mjs`. Found: asked "please sync the docs", Claude followed the skill by hand
+      (a user request counts as starting it; `disable-model-invocation` only stops Claude launching it
+      unprompted). Nothing was written, but only the `CLAUDE.md` rule stopped a direct write to `docs/src/`.
+- [x] `.claude/settings.json`: `ask` rules for `Edit(docs/src/**)` and `Write(docs/src/**)`, so any page
+      write prompts, not only `sync.mjs`. `CLAUDE.md` says so.
+- [ ] User: commit; then in a new Claude Code session (terminal, `claude`): `/permissions` shows 5 `ask`
+      rules; ask "Fix a typo in docs/src/en/08-faq.md" and check that a permission prompt appears before
+      any edit (answer No).
 
 ### Step 5 (optional) — Guard against images coming back
 
