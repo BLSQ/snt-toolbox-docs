@@ -86,9 +86,10 @@ then pick up the first unchecked step.
       unprompted). Nothing was written, but only the `CLAUDE.md` rule stopped a direct write to `docs/src/`.
 - [x] `.claude/settings.json`: `ask` rules for `Edit(docs/src/**)` and `Write(docs/src/**)`, so any page
       write prompts, not only `sync.mjs`. `CLAUDE.md` says so.
-- [ ] User: commit; then in a new Claude Code session (terminal, `claude`): `/permissions` shows 5 `ask`
+- [x] User: commit; then in a new Claude Code session (terminal, `claude`): `/permissions` shows 5 `ask`
       rules; ask "Fix a typo in docs/src/en/08-faq.md" and check that a permission prompt appears before
-      any edit (answer No).
+      any edit (answer No). Done 2026-12-07: merged; 5 `ask` rules shown; Claude refused the edit by
+      itself (the file is generated, the fix belongs in the Claude Doc), so the prompt was not reached.
 
 ### Step 5 (optional) — Guard against images coming back
 
