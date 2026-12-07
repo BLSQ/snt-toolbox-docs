@@ -332,7 +332,7 @@ async function main() {
   // Root index.html redirects to the default language, or the first one that exists.
   const rootIndex =
     langs.length === 0
-      ? `<!doctype html><meta charset="utf-8"><title>SNT Explorer Documentation</title><p>No pages yet.</p>`
+      ? `<!doctype html><meta charset="utf-8"><title>SNT Toolbox Documentation</title><p>No pages yet.</p>`
       : redirectPage(`./${langs.includes(DEFAULT_LANG) ? DEFAULT_LANG : langs[0]}/index.html`);
   await fs.writeFile(path.join(BUILD_DIR, "index.html"), rootIndex, "utf8");
 
