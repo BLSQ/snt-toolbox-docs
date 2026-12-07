@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{{title}}</title>
+    <link rel="icon" type="image/png" href="{{faviconHref}}" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -33,10 +34,16 @@
           />
         </svg>
       </label>
-      <div class="topbar__text">
-        <div class="topbar__title">SNT Toolbox</div>
-        <div class="topbar__subtitle">Documentation</div>
-      </div>
+      <a class="topbar__brand" href="{{homeHref}}" aria-label="Documentation home">
+        <img
+          class="topbar__logo"
+          src="{{logoHref}}"
+          alt="SNT Toolbox"
+          width="800"
+          height="188"
+        />
+        <span class="topbar__subtitle">Documentation</span>
+      </a>
     </header>
 
     <div class="layout">
@@ -60,10 +67,14 @@
             </svg>
           </label>
           <a class="sidebar-brand" href="{{homeHref}}" aria-label="Documentation home">
-            <span class="sidebar-brand__text">
-              <span class="sidebar-brand__title">SNT Toolbox</span>
-              <span class="sidebar-brand__subtitle">Documentation</span>
-            </span>
+            <img
+              class="sidebar-brand__logo"
+              src="{{logoHref}}"
+              alt="SNT Toolbox"
+              width="800"
+              height="188"
+            />
+            <span class="sidebar-brand__subtitle">Documentation</span>
           </a>
         </div>
         <nav class="nav" aria-label="Table of contents">

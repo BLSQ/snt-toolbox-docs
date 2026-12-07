@@ -298,7 +298,10 @@ async function main() {
       const outFileAbs = path.join(langOutDir, page.outputRelPath);
       await ensureDir(path.dirname(outFileAbs));
 
-      const cssHref = toHref(path.join(lang, page.outputRelPath), "styles.css");
+      const fromPage = path.join(lang, page.outputRelPath);
+      const cssHref = toHref(fromPage, "styles.css");
+      const logoHref = toHref(fromPage, path.join("assets", "logo-black.png"));
+      const faviconHref = toHref(fromPage, path.join("assets", "logo-mark.png"));
 
       const html = template
         .replaceAll("{{htmlLang}}", escapeHtml(lang))
@@ -310,6 +313,8 @@ async function main() {
           escapeHtml(toHref(page.outputRelPath, homeRelPath)),
         )
         .replaceAll("{{cssHref}}", escapeHtml(cssHref))
+        .replaceAll("{{logoHref}}", escapeHtml(logoHref))
+        .replaceAll("{{faviconHref}}", escapeHtml(faviconHref))
         .replaceAll("{{languageSwitch}}", languageSwitch);
 
       await fs.writeFile(outFileAbs, html, "utf8");
