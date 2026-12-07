@@ -100,7 +100,8 @@ then pick up the first unchecked step.
 - [x] Template, CSS and generator (`{{logoHref}}`, `{{faviconHref}}`); "Documentation" next to the logo.
 - [x] ADR 0006 note: site design assets stay in the repo, not in OpenHEXA. `CLAUDE.md`, `docs/README.md`,
       `LICENSE-docs` mention the new files.
-- [ ] User: preview locally, commit, PR, merge; check the live site.
+- [x] User: preview locally, commit, PR, merge; check the live site. Done 2026-12-07: merged (#9); live
+      pages link the logo and favicon, both served (200 `image/png`).
 - [ ] When the SVGs arrive: replace the PNGs (same base names, `.svg`), update the two paths in
       `build-docs.mjs` and the `type` of the favicon link in `page.html`.
 
