@@ -175,11 +175,13 @@ Build notes (decisions the prototype does not show):
       1280px and 360px through a 360px iframe, open drawer, stacked tables). OpenHEXA's file API
       answered 502 that day, so page images were checked with a local image on a scratch copy.
       Interactive checks (toggle, reload, no JavaScript, Tab focus) are left to the user.
+      User, 2026-12-08: without JavaScript the light/dark toggle disappears, as designed; follow-up in
+      `BACKLOG.md`. Phone size not checked: the site is not meant for phone users.
 - [x] Check on a scratch copy: a tab renamed to a 60-character title wraps in the rail and the H1;
       the French test pages from step 2 show the EN/FR switch with working links. Done 2026-12-08:
       a 62-character title wraps in both; EN/FR links pair as in step 2 (missing tab → French Home,
       extra French tab → English Home).
-- [ ] User: commit.
+- [x] User: commit. Done 2026-12-08; steps 1 to 3 merged as PR #10 (squashed into 95d6b18 on `main`).
 
 Decisions taken in step 3 (not in the text above):
 - Stacked-table labels (`data-l`) are written by the generator (a `marked` table renderer), not by
@@ -196,5 +198,5 @@ Decisions taken in step 3 (not in the text above):
 
 ### Step 4 — Publish and close
 
-- [ ] User: PR, review the CI build, merge; check the live site (Home, one step page, dark mode,
-      phone). Close SNT25-735.
+- [x] User: PR, review the CI build, merge. Done 2026-12-08 (PR #10).
+- [ ] User: check the live site (Home, one step page, dark mode). Close SNT25-735.

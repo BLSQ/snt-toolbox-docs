@@ -31,4 +31,11 @@ as a step (and remove it from here).
   Suggested: start with Vale or a wordlist as a warning, make it blocking once false positives are tuned.
 - **`/sync-docs` cases not seen yet.** Code blocks, task lists, pending suggestions and sub-tabs have not
   appeared in the doc; check the output the first time they do.
+- **Theme toggle without JavaScript.** With JavaScript off, the light/dark toggle is hidden and the site
+  follows the system setting (ADR 0007, by design: the choice is stored by the script). Noted 2026-12-08
+  to revisit. Options: keep as is; or a CSS-only toggle (hidden checkbox) that switches the theme for the
+  current page but cannot remember it across pages.
+- **Phone layout.** The site has a phone layout (ADR 0007: 360px, drawer menu) but the site is not meant
+  for phone users and it was not checked on a phone (2026-12-08). Decide whether to keep supporting it
+  or drop the 360px requirement from ADR 0007.
 - **Link checker in CI.** Fail the PR build on broken internal (and possibly external) links.
