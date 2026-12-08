@@ -11,6 +11,7 @@ const SRC_ROOT = path.join(DOCS_DIR, "src");
 const ASSETS_DIR = path.join(DOCS_DIR, "src", "assets");
 const BUILD_DIR = path.join(DOCS_DIR, "build");
 const TEMPLATES_DIR = path.join(DOCS_DIR, "templates");
+const I18N_DIR = path.join(TEMPLATES_DIR, "i18n");
 const DEFAULT_LANG = "en";
 // Folders under docs/src/ that are never languages or page sources.
 const RESERVED_DIRS = new Set(["assets", "private"]);
@@ -103,6 +104,48 @@ function stripOrderPrefix(seg) {
   return seg.replace(/^\d+-/, "");
 }
 
+// Key that pairs a page with its translations: folder plus order prefix, so
+// "01-what-the-toolbox-does.md" (en) pairs with "01-que-fait-la-boite-a-outils.md" (fr).
+// Each language's Claude Doc has the same tabs in the same order (ADR 0004, 0007).
+// A file without an order prefix pairs on its full relative path.
+function pageKey(sourceRel) {
+  const prefix = path.basename(sourceRel).match(/^(\d+)-/);
+  if (!prefix) return sourceRel;
+  return path.join(path.dirname(sourceRel), prefix[1]);
+}
+
+// Interface text (not page content) for one language: en.json, overridden key by key
+// by <lang>.json when it exists. Values are trusted HTML written in this repo.
+async function loadStrings(lang) {
+  const read = async (name) => {
+    const file = path.join(I18N_DIR, `${name}.json`);
+    let raw;
+    try {
+      raw = await fs.readFile(file, "utf8");
+    } catch (err) {
+      if (err?.code === "ENOENT") return null;
+      throw err;
+    }
+    try {
+      return JSON.parse(raw);
+    } catch (err) {
+      throw new Error(`Invalid JSON in ${path.relative(process.cwd(), file)}: ${err.message}`);
+    }
+  };
+  const base = await read(DEFAULT_LANG);
+  if (!base) throw new Error(`Missing ${path.relative(process.cwd(), I18N_DIR)}/${DEFAULT_LANG}.json`);
+  const own = lang === DEFAULT_LANG ? null : await read(lang);
+  return { ...base, ...(own ?? {}) };
+}
+
+// Replaces every {{t:key}} with its interface string. An unknown key fails the build.
+function fillStrings(html, strings) {
+  return html.replace(/\{\{t:([\w-]+)\}\}/g, (_, key) => {
+    if (!Object.hasOwn(strings, key)) throw new Error(`Missing interface string "${key}"`);
+    return strings[key];
+  });
+}
+
 function toOutputRelPath(langSrcDir, inputPath) {
   const rel = path.relative(langSrcDir, inputPath);
   const dir = path.dirname(rel);
@@ -140,7 +183,7 @@ function toHref(fromRelPath, toRelPath) {
   return rel.startsWith(".") ? rel : `./${rel}`;
 }
 
-function renderLanguageSwitch({ langs, currentLang, langToHref }) {
+function renderLanguageSwitch({ langs, currentLang, langToHref, label }) {
   // Only show the switcher when there is something to switch to.
   if (langs.length < 2) return "";
 
@@ -154,8 +197,8 @@ function renderLanguageSwitch({ langs, currentLang, langToHref }) {
     })
     .join("");
 
-  return `<div class="lang-float" aria-label="Language">
-<select class="lang-switch" aria-label="Language" onchange="location.href=this.value">
+  return `<div class="lang-float" aria-label="${escapeHtml(label)}">
+<select class="lang-switch" aria-label="${escapeHtml(label)}" onchange="location.href=this.value">
 ${options}
 </select>
 </div>`;
@@ -169,7 +212,7 @@ async function main() {
   await fs.rm(BUILD_DIR, { recursive: true, force: true });
   await ensureDir(BUILD_DIR);
 
-  const [template, css] = await Promise.all([
+  const [pageTemplate, css] = await Promise.all([
     fs.readFile(path.join(TEMPLATES_DIR, "page.html"), "utf8"),
     fs.readFile(path.join(TEMPLATES_DIR, "styles.css"), "utf8"),
   ]);
@@ -185,7 +228,7 @@ async function main() {
 
   const langs = await detectLanguages();
   const pagesByLang = new Map(); // lang -> pages[] (sorted, first = home)
-  const pagesByLangAndSourceRel = new Map(); // `${lang}:${sourceRel}` -> page
+  const pagesByLangAndKey = new Map(); // `${lang}:${pageKey}` -> page (pairs translations)
 
   for (const lang of langs) {
     const langSrcDir = path.join(SRC_ROOT, lang);
@@ -228,13 +271,23 @@ async function main() {
 
     pagesByLang.set(lang, pages);
     for (const p of pages) {
-      pagesByLangAndSourceRel.set(`${lang}:${p.sourceRel}`, p);
+      const key = `${lang}:${pageKey(p.sourceRel)}`;
+      const clash = pagesByLangAndKey.get(key);
+      if (clash) {
+        throw new Error(
+          `Two pages in "${lang}" share an order prefix, so translations cannot be paired: ` +
+            `${clash.sourceRel}, ${p.sourceRel}`,
+        );
+      }
+      pagesByLangAndKey.set(key, p);
     }
   }
 
   // Build each language into docs/build/<lang>/
   for (const lang of langs) {
     const pages = pagesByLang.get(lang);
+    const strings = await loadStrings(lang);
+    const template = fillStrings(pageTemplate, strings);
     const langOutDir = path.join(BUILD_DIR, lang);
     await ensureDir(langOutDir);
 
@@ -276,8 +329,8 @@ async function main() {
 
       const langToHref = {};
       for (const otherLang of langs) {
-        const other = pagesByLangAndSourceRel.get(
-          `${otherLang}:${page.sourceRel}`,
+        const other = pagesByLangAndKey.get(
+          `${otherLang}:${pageKey(page.sourceRel)}`,
         );
         const otherHome = pagesByLang.get(otherLang)[0].outputRelPath;
         const targetRel = other?.outputRelPath ?? otherHome;
@@ -291,6 +344,7 @@ async function main() {
         langs,
         currentLang: lang,
         langToHref,
+        label: strings.language,
       });
 
       const contentHtml = marked.parse(page.markdownBody);
@@ -303,8 +357,13 @@ async function main() {
       const logoHref = toHref(fromPage, path.join("assets", "logo-black.svg"));
       const faviconHref = toHref(fromPage, path.join("assets", "logo-mark.svg"));
 
+      // Browser tab: the site name on the home page, "<page> · <site>" elsewhere.
+      const isHome = page.outputRelPath === homeRelPath;
+      const pageTitle = isHome ? strings.siteName : `${page.title} · ${strings.siteName}`;
+
       const html = template
         .replaceAll("{{htmlLang}}", escapeHtml(lang))
+        .replaceAll("{{pageTitle}}", escapeHtml(pageTitle))
         .replaceAll("{{title}}", escapeHtml(page.title))
         .replaceAll("{{sidebar}}", sidebar)
         .replaceAll("{{content}}", contentHtml)

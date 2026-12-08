@@ -33,6 +33,7 @@ Use `_` for drafts you want to keep in the tree without publishing them.
 
 - **HTML template**: `docs/templates/page.html`
 - **CSS**: `docs/templates/styles.css`
+- **Interface text**: `docs/templates/i18n/<lang>.json` (see below)
 
 ### Output
 
@@ -62,6 +63,17 @@ sidebar brand links to it. So `00-home.md` is the landing page.
 
 The generator uses the **first H1** (`# ...`) in each Markdown file as the page title and removes that H1 from the rendered content body.
 
+The browser tab shows the site name (`siteName` in the interface text) on the home page, and
+`<page title> · <site name>` on the other pages.
+
+### Interface text
+
+Text that belongs to the site rather than to a page (site name, "Documentation" under the logo, labels)
+lives in `docs/templates/i18n/<lang>.json` and is written into the template wherever it says `{{t:key}}`.
+`en.json` is required; another language's file overrides it key by key, so a missing key falls back to
+English. A `{{t:key}}` with no value in `en.json` stops the build with `Missing interface string "key"`.
+Values are inserted as HTML (they may hold links), so only put trusted text there.
+
 ### Sidebar (TOC)
 
 - Pages are grouped by **top-level folder** (section header), in order of their first page.
@@ -71,7 +83,11 @@ The generator uses the **first H1** (`# ...`) in each Markdown file as the page 
 
 - The language selector appears at the **top-right of the page** only when **two or more languages** have pages.
   With one language (today, English only), it is not shown.
-- When switching languages, it tries to open the **same source-relative page** in the other language (same path under `docs/src/<lang>/`, same file name).
+- When switching languages, it opens the page with the **same order prefix** in the other language
+  (`01-what-the-toolbox-does.md` ↔ `01-que-fait-la-boite-a-outils.md`), so page names and URLs can be
+  translated. Each language's Claude Doc therefore keeps the same tabs in the same order (ADR 0004).
+  A file without an order prefix pairs on its full path. Two pages of one language with the same
+  prefix stop the build.
 - If that translation does not exist, it falls back to that language’s home page.
 
 ## Adding new pages

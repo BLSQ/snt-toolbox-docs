@@ -59,7 +59,7 @@ and behaviour). Reference prototype: linked in the ADR.
 - [x] `docs/adr/0007-site-design-hex-atlas.md` (supersedes 0005), ADR index, 0005 status,
       0004 update (one Claude Doc per language, same tabs, same order), `BACKLOG.md` (UI redesign item
       removed; images CI guard and two Home content fixes added), this `PLAN.md`.
-- [ ] User: commit.
+- [x] User: commit. Done 2026-12-08 (3ece7dd).
 
 ### Step 2 — Generator: interface strings, tab title, pairing by order prefix
 
@@ -80,21 +80,24 @@ Old look kept; only the generator and a few template placeholders change.
 - `{{pageTitle}}` in `<title>`: `strings.siteName` on the home page, else
   `` `${title} · ${strings.siteName}` `` (escaped).
 
-- [ ] `i18n/en.json` with at least `siteName` = `SNT Toolbox Documentation`, `brandSubtitle` =
+- [x] `i18n/en.json` with at least `siteName` = `SNT Toolbox Documentation`, `brandSubtitle` =
       `Documentation`, `language` = `Language`; use them in `page.html` (`{{t:brandSubtitle}}` in place
       of the two hard-coded "Documentation", `{{pageTitle}}` in `<title>`).
-- [ ] Implement the four items above.
-- [ ] Check in the repo: `npm run docs:build` prints `languages: en; pages: 9`;
+- [x] Implement the four items above. Also: two pages of one language with the same order prefix
+      stop the build (they could not be paired).
+- [x] Check in the repo: `npm run docs:build` prints `languages: en; pages: 9`;
       `grep -o '<title>[^<]*' docs/build/en/home.html` → `<title>SNT Toolbox Documentation`;
       same on `what-the-toolbox-does.html` → `<title>What the toolbox does · SNT Toolbox Documentation`;
       `grep -c '{{' docs/build/en/*.html` → 0 for every file.
-- [ ] Check on a scratch copy: add `docs/src/fr/00-accueil.md` (`# Accueil`), `01-que-fait-la-boite-a-outils.md`
+- [x] Check on a scratch copy: add `docs/src/fr/00-accueil.md` (`# Accueil`), `01-que-fait-la-boite-a-outils.md`
       and `09-page-en-plus.md`, then build:
       `en/what-the-toolbox-does.html` links to `../fr/que-fait-la-boite-a-outils.html`;
       `en/faq.html` (no `08` in French) links to the French home `../fr/accueil.html`;
       `fr/page-en-plus.html` links to `../en/home.html`; `fr/accueil.html` has
       `<title>SNT Toolbox Documentation` (no `fr.json`: English fallback).
       Put `{{t:nope}}` in the scratch `page.html`: the build fails with `Missing interface string "nope"`.
+      Done 2026-12-08, all as expected; also checked: a `fr.json` key overrides English, invalid
+      JSON and a duplicate prefix stop the build with a clear error.
 - [ ] User: commit.
 
 ### Step 3 — The new look: template, CSS, script, Home banner, footer
