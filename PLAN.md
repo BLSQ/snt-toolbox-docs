@@ -98,7 +98,17 @@ Old look kept; only the generator and a few template placeholders change.
       Put `{{t:nope}}` in the scratch `page.html`: the build fails with `Missing interface string "nope"`.
       Done 2026-12-08, all as expected; also checked: a `fr.json` key overrides English, invalid
       JSON and a duplicate prefix stop the build with a clear error.
-- [ ] User: commit.
+- [x] User: commit. Done 2026-12-08 (4f813ce). No PR yet: steps 1 to 3 go in one PR.
+
+**Hand-off note for step 3 (2026-12-08).** Steps 1 and 2 were done in one session; step 3 starts in a
+fresh one. Read ADR 0007 first, then the prototype (`read_artifact` on the link in the ADR) for the
+markup and CSS to port: it is plain HTML/CSS/JS in one `index.html`, Home only, with the logos as
+sibling files. Port its look, not its code structure: the prototype builds the nav in JavaScript and
+opens the menu with `<details>`; the site builds the nav in the generator and keeps the CSS checkbox
+drawer (see "Build notes" below). Test pages for long titles and French go in a scratch copy in the
+session scratchpad (`cp -r docs package.json <scratch>/` and symlink `node_modules`; Write the test
+pages there with the Write tool). `rm -rf` is denied by the settings: the build script clears
+`docs/build/` itself.
 
 ### Step 3 — The new look: template, CSS, script, Home banner, footer
 
