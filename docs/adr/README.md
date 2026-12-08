@@ -12,5 +12,6 @@ and mark the old one "superseded by NNNN".
 | [0002](0002-main-is-the-only-branch.md) | `main` is the only long-lived and publishing branch | accepted |
 | [0003](0003-page-order-from-filename-prefix.md) | Page order comes from a numeric filename prefix | accepted |
 | [0004](0004-english-first.md) | English only for now; French later | open |
-| [0005](0005-minimal-ui-until-redesign.md) | Minimal UI changes until a redesign with the Bluesquare design system | accepted |
+| [0005](0005-minimal-ui-until-redesign.md) | Minimal UI changes until a redesign with the Bluesquare design system | superseded by 0007 |
 | [0006](0006-images-in-openhexa-public-folder.md) | Images are hosted in an OpenHEXA public folder, not in git | accepted |
+| [0007](0007-site-design-hex-atlas.md) | Site design: "Hex atlas" look, own CSS on the homemade generator | accepted |
