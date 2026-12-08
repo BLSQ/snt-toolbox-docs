@@ -21,8 +21,8 @@ Use `PORT=8080 npm run docs:serve` to pick another port. To only build without s
 - **Languages**: each folder directly under `docs/src/` that contains at least one Markdown page is a language
   (today: `docs/src/en/`). Folders such as `docs/src/fr/` are picked up automatically once they contain pages.
 - **Private (not built)**: `docs/src/private/`
-- **Shared static assets**: `docs/src/assets/` (the logos: `logo-black.png` for light
-  backgrounds, `logo-white.png` for dark ones, `logo-mark.png` as favicon). Page images are not in the repo: `/sync-docs`
+- **Shared static assets**: `docs/src/assets/` (the logos: `logo-black.svg` for light
+  backgrounds, `logo-white.svg` for dark ones, `logo-mark.svg` as favicon). Page images are not in the repo: `/sync-docs`
   uploads them to the OpenHEXA workspace `snt-toolbox-docs` and the pages link to them there (ADR 0006).
   So a local build shows page images only with a network connection.
 

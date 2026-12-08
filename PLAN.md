@@ -102,8 +102,10 @@ then pick up the first unchecked step.
       `LICENSE-docs` mention the new files.
 - [x] User: preview locally, commit, PR, merge; check the live site. Done 2026-12-07: merged (#9); live
       pages link the logo and favicon, both served (200 `image/png`).
-- [ ] When the SVGs arrive: replace the PNGs (same base names, `.svg`), update the two paths in
-      `build-docs.mjs` and the `type` of the favicon link in `page.html`.
+- [x] When the SVGs arrive: replace the PNGs (same base names, `.svg`), update the two paths in
+      `build-docs.mjs` and the `type` of the favicon link in `page.html`. Done 2026-12-08: the SVGs
+      (vector paths only, no scripts or external links) replace the PNGs; the favicon is now square.
+- [ ] User: commit, merge; check the live site; close SNT25-714.
 
 ### Step 5 (optional) — Guard against images coming back
 

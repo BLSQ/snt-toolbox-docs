@@ -300,8 +300,8 @@ async function main() {
 
       const fromPage = path.join(lang, page.outputRelPath);
       const cssHref = toHref(fromPage, "styles.css");
-      const logoHref = toHref(fromPage, path.join("assets", "logo-black.png"));
-      const faviconHref = toHref(fromPage, path.join("assets", "logo-mark.png"));
+      const logoHref = toHref(fromPage, path.join("assets", "logo-black.svg"));
+      const faviconHref = toHref(fromPage, path.join("assets", "logo-mark.svg"));
 
       const html = template
         .replaceAll("{{htmlLang}}", escapeHtml(lang))
