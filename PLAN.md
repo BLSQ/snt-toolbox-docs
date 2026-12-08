@@ -59,7 +59,7 @@ and behaviour). Reference prototype: linked in the ADR.
 - [x] `docs/adr/0007-site-design-hex-atlas.md` (supersedes 0005), ADR index, 0005 status,
       0004 update (one Claude Doc per language, same tabs, same order), `BACKLOG.md` (UI redesign item
       removed; images CI guard and two Home content fixes added), this `PLAN.md`.
-- [x] User: commit. Done 2026-12-08 (3ece7dd).
+- [x] User: commit. Done 2026-12-08 (4a1c332).
 
 ### Step 2 — Generator: interface strings, tab title, pairing by order prefix
 
@@ -98,7 +98,7 @@ Old look kept; only the generator and a few template placeholders change.
       Put `{{t:nope}}` in the scratch `page.html`: the build fails with `Missing interface string "nope"`.
       Done 2026-12-08, all as expected; also checked: a `fr.json` key overrides English, invalid
       JSON and a duplicate prefix stop the build with a clear error.
-- [x] User: commit. Done 2026-12-08 (4f813ce). No PR yet: steps 1 to 3 go in one PR.
+- [x] User: commit. Done 2026-12-08 (23eed37). No PR yet: steps 1 to 3 go in one PR.
 
 **Hand-off note for step 3 (2026-12-08).** Steps 1 and 2 were done in one session; step 3 starts in a
 fresh one. Read ADR 0007 first, then the prototype (`read_artifact` on the link in the ADR) for the
@@ -163,17 +163,36 @@ Build notes (decisions the prototype does not show):
   `overflow-x:auto` box by the generator, stacked under 700px), images (max-width 100%, rounded, thin
   border, no forced `min-width`), `hr`, `blockquote`, inline `code` and `pre`.
 
-- [ ] Implement, building often with `npm run docs:serve` (http://localhost:8000/).
-- [ ] Check build output: `pages: 9`; `grep -c 'class="hexmap"' docs/build/en/*.html` → 1 for
+- [x] Implement, building often with `npm run docs:serve` (http://localhost:8000/).
+- [x] Check build output: `pages: 9`; `grep -c 'class="hexmap"' docs/build/en/*.html` → 1 for
       `home.html`, 0 elsewhere; `docs/build/site.js` exists; `grep -c '{{' docs/build/en/*.html` → 0;
-      `grep -c 'Roboto' docs/build/en/home.html` → 0.
+      `grep -c 'Roboto' docs/build/en/home.html` → 0. Done 2026-12-08, all as expected.
 - [ ] Check in a browser (agent: describe the checks; user: run them): light and dark at 1280px and
       360px on Home, "What the toolbox does" (tables) and "Building a scenario" (screenshots);
       toggle survives a reload with no flash; with JavaScript disabled the drawer works and the theme
       follows the system; Tab key shows focus on rail links, toggle and footer links.
-- [ ] Check on a scratch copy: a tab renamed to a 60-character title wraps in the rail and the H1;
-      the French test pages from step 2 show the EN/FR switch with working links.
+      Agent, 2026-12-08: headless Chrome screenshots of the static views look right (light and dark,
+      1280px and 360px through a 360px iframe, open drawer, stacked tables). OpenHEXA's file API
+      answered 502 that day, so page images were checked with a local image on a scratch copy.
+      Interactive checks (toggle, reload, no JavaScript, Tab focus) are left to the user.
+- [x] Check on a scratch copy: a tab renamed to a 60-character title wraps in the rail and the H1;
+      the French test pages from step 2 show the EN/FR switch with working links. Done 2026-12-08:
+      a 62-character title wraps in both; EN/FR links pair as in step 2 (missing tab → French Home,
+      extra French tab → English Home).
 - [ ] User: commit.
+
+Decisions taken in step 3 (not in the text above):
+- Stacked-table labels (`data-l`) are written by the generator (a `marked` table renderer), not by
+  `site.js`, so phone tables keep their labels without JavaScript (global constraint).
+- Template placeholders are filled in one pass (`fillPlaceholders`); an unknown `{{name}}` stops the
+  build, like an unknown `{{t:key}}`.
+- One extra interface string, `navLabel` ("Documentation navigation"), for the nav's `aria-label`.
+- The top bar uses the rail colour, so it is `#1A0F33` in dark mode like the rail (ADR 0007).
+- The theme toggle is hidden without JavaScript (a dead button otherwise); the inline `<head>` script
+  adds a `js` class that shows it.
+- Footer links include their host name (`docs.openhexa.com`, `GitHub`) so each is one 44px target.
+- The banner's "Open the demo" button has a solid banner-colour background: on phones it can sit on
+  the hexagons.
 
 ### Step 4 — Publish and close
 

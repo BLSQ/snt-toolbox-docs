@@ -172,10 +172,37 @@ function escapeHtml(s) {
     .replaceAll("'", "&#39;");
 }
 
-function folderTitleFromDir(dirName) {
-  if (!dirName || dirName === ".") return "";
-  return dirName;
+// Replaces every {{name}} in one pass, so text inserted for one placeholder (a page title,
+// the content) is never scanned for another. An unknown name fails the build.
+function fillPlaceholders(html, values) {
+  return html.replace(/\{\{(\w+)\}\}/g, (_, name) => {
+    if (!Object.hasOwn(values, name)) throw new Error(`Unknown template placeholder "{{${name}}}"`);
+    return values[name];
+  });
 }
+
+// Tables: wrapped in a box that scrolls sideways if needed; each body cell carries its
+// column heading in data-l, shown above the cell when the table is stacked on phones.
+marked.use({
+  renderer: {
+    table(token) {
+      const labels = token.header.map((cell) =>
+        escapeHtml(this.parser.parseInline(cell.tokens, this.parser.textRenderer)),
+      );
+      const cell = (c, tag, i) => {
+        const align = c.align ? ` align="${c.align}"` : "";
+        const label = tag === "td" ? ` data-l="${labels[i] ?? ""}"` : "";
+        return `<${tag}${align}${label}>${this.parser.parseInline(c.tokens)}</${tag}>`;
+      };
+      const head = `<tr>${token.header.map((c, i) => cell(c, "th", i)).join("")}</tr>`;
+      const rows = token.rows
+        .map((row) => `<tr>${row.map((c, i) => cell(c, "td", i)).join("")}</tr>`)
+        .join("\n");
+      const body = rows ? `<tbody>\n${rows}\n</tbody>\n` : "";
+      return `<div class="table-wrap"><table class="stack">\n<thead>${head}</thead>\n${body}</table></div>\n`;
+    },
+  },
+});
 
 function toHref(fromRelPath, toRelPath) {
   const fromDir = path.dirname(fromRelPath);
@@ -183,25 +210,89 @@ function toHref(fromRelPath, toRelPath) {
   return rel.startsWith(".") ? rel : `./${rel}`;
 }
 
+// A page is an SNT step when its title starts with a number: "1. Data…" or "1) Data…".
+const STEP_TITLE = /^(\d+)[.)]\s+/;
+
+function stepNumber(page) {
+  return page.title.match(STEP_TITLE)?.[1] ?? null;
+}
+
+// Sidebar groups: pages before the first step ("start"), from the first to the last step
+// ("steps"), after the last step ("help"). No step at all: one "start" group.
+function navGroups(pages) {
+  const stepIndexes = pages.flatMap((p, i) => (stepNumber(p) ? [i] : []));
+  if (stepIndexes.length === 0) return [{ key: "start", pages }];
+  const first = stepIndexes[0];
+  const last = stepIndexes.at(-1);
+  return [
+    { key: "start", pages: pages.slice(0, first) },
+    { key: "steps", pages: pages.slice(first, last + 1) },
+    { key: "help", pages: pages.slice(last + 1) },
+  ].filter((g) => g.pages.length > 0);
+}
+
+// Text of a page's hexagon badge.
+function navBadge(page, groupKey, isHome) {
+  const step = stepNumber(page);
+  if (step) return step;
+  if (isHome) return "•";
+  if (groupKey === "start") return "i";
+  if (groupKey === "help") return "?";
+  return "•";
+}
+
+const NAV_GROUP_STRING = { start: "navStart", steps: "navSteps", help: "navHelp" };
+
+function renderSidebar({ pages, currentPage, homeRelPath, strings }) {
+  return navGroups(pages)
+    .map(({ key, pages: groupPages }) => {
+      const headingId = `nav-${key}`;
+      const items = groupPages
+        .map((p) => {
+          const current = p === currentPage ? ` aria-current="page"` : "";
+          const href = toHref(currentPage.outputRelPath, p.outputRelPath);
+          const badge = navBadge(p, key, p.outputRelPath === homeRelPath);
+          // The badge shows the step number, so the link text drops it; the H1 keeps it.
+          const text = p.title.replace(STEP_TITLE, "") || p.title;
+          return (
+            `<li><a href="${escapeHtml(href)}"${current}>` +
+            `<span class="hx" aria-hidden="true">${escapeHtml(badge)}</span>` +
+            `<span class="nav__text">${escapeHtml(text)}</span></a></li>`
+          );
+        })
+        .join("\n");
+      return (
+        `<p class="nav__group" id="${headingId}">${strings[NAV_GROUP_STRING[key]]}</p>\n` +
+        `<ul aria-labelledby="${headingId}">\n${items}\n</ul>`
+      );
+    })
+    .join("\n");
+}
+
+// Header of a page other than the home page: its title, with the hexagon badge for steps.
+function renderPageHeader(page) {
+  const step = stepNumber(page);
+  const badge = step ? `<span class="hx hx--title" aria-hidden="true">${escapeHtml(step)}</span>` : "";
+  return `<header class="page-head">${badge}<h1 class="page-title">${escapeHtml(page.title)}</h1></header>`;
+}
+
+// Links, not a <select>, so switching works without JavaScript.
 function renderLanguageSwitch({ langs, currentLang, langToHref, label }) {
   // Only show the switcher when there is something to switch to.
   if (langs.length < 2) return "";
 
-  const options = langs
+  const links = langs
     .map((lang) => {
       const href = langToHref[lang] ?? "./index.html";
-      const selected = lang === currentLang ? " selected" : "";
-      return `<option value="${escapeHtml(href)}"${selected}>${escapeHtml(
+      const current = lang === currentLang ? ` aria-current="true"` : "";
+      const code = escapeHtml(lang);
+      return `<a href="${escapeHtml(href)}" hreflang="${code}" lang="${code}"${current}>${escapeHtml(
         lang.toUpperCase(),
-      )}</option>`;
+      )}</a>`;
     })
     .join("");
 
-  return `<div class="lang-float" aria-label="${escapeHtml(label)}">
-<select class="lang-switch" aria-label="${escapeHtml(label)}" onchange="location.href=this.value">
-${options}
-</select>
-</div>`;
+  return `<nav class="lang" aria-label="${escapeHtml(label)}">${links}</nav>`;
 }
 
 function redirectPage(url) {
@@ -212,12 +303,13 @@ async function main() {
   await fs.rm(BUILD_DIR, { recursive: true, force: true });
   await ensureDir(BUILD_DIR);
 
-  const [pageTemplate, css] = await Promise.all([
+  const [pageTemplate, heroTemplate] = await Promise.all([
     fs.readFile(path.join(TEMPLATES_DIR, "page.html"), "utf8"),
-    fs.readFile(path.join(TEMPLATES_DIR, "styles.css"), "utf8"),
+    fs.readFile(path.join(TEMPLATES_DIR, "hero.html"), "utf8"),
   ]);
 
-  await fs.writeFile(path.join(BUILD_DIR, "styles.css"), css, "utf8");
+  await fs.copyFile(path.join(TEMPLATES_DIR, "styles.css"), path.join(BUILD_DIR, "styles.css"));
+  await fs.copyFile(path.join(TEMPLATES_DIR, "site.js"), path.join(BUILD_DIR, "site.js"));
 
   // Copy static assets (e.g. images) into the build output.
   try {
@@ -240,8 +332,6 @@ async function main() {
       const { title, body } = stripFirstH1(raw);
       const fallbackTitle = path.basename(file, path.extname(file));
       const sourceRel = path.relative(langSrcDir, file);
-      const relDir = path.dirname(sourceRel);
-      const topLevelDir = relDir === "." ? null : relDir.split(path.sep)[0];
 
       pages.push({
         lang,
@@ -250,7 +340,6 @@ async function main() {
         outputRelPath: toOutputRelPath(langSrcDir, file),
         title: title ?? fallbackTitle,
         markdownBody: body,
-        topLevelDir,
       });
     }
 
@@ -288,44 +377,17 @@ async function main() {
     const pages = pagesByLang.get(lang);
     const strings = await loadStrings(lang);
     const template = fillStrings(pageTemplate, strings);
+    const hero = fillStrings(heroTemplate, strings);
     const langOutDir = path.join(BUILD_DIR, lang);
     await ensureDir(langOutDir);
 
-    // The first page in sort order is the home page.
+    // The first page in sort order is the home page; the banner's "Start" button opens the second.
     const homeRelPath = pages[0].outputRelPath;
-
-    // Sidebar groups in order of first appearance (i.e. sort order).
-    const groups = new Map(); // dir -> pages[]
-    for (const p of pages) {
-      const key = p.topLevelDir ?? "";
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(p);
-    }
-    const sortedGroupKeys = Array.from(groups.keys());
+    const startRelPath = (pages[1] ?? pages[0]).outputRelPath;
 
     for (const page of pages) {
-      const sidebar = sortedGroupKeys
-        .map((groupKey) => {
-          const sectionTitle = folderTitleFromDir(groupKey);
-          const header = sectionTitle
-            ? `<div class="nav__section">${escapeHtml(sectionTitle)}</div>`
-            : "";
-
-          const items = groups
-            .get(groupKey)
-            .map((p) => {
-              const current = p.outputRelPath === page.outputRelPath;
-              const ariaCurrent = current ? ` aria-current="page"` : "";
-              const href = toHref(page.outputRelPath, p.outputRelPath);
-              return `  <li><a href="${escapeHtml(href)}"${ariaCurrent}>${escapeHtml(
-                p.title,
-              )}</a></li>`;
-            })
-            .join("\n");
-
-          return `${header}<ul>\n${items}\n</ul>`;
-        })
-        .join("\n");
+      const isHome = page.outputRelPath === homeRelPath;
+      const sidebar = renderSidebar({ pages, currentPage: page, homeRelPath, strings });
 
       const langToHref = {};
       for (const otherLang of langs) {
@@ -353,28 +415,31 @@ async function main() {
       await ensureDir(path.dirname(outFileAbs));
 
       const fromPage = path.join(lang, page.outputRelPath);
-      const cssHref = toHref(fromPage, "styles.css");
-      const logoHref = toHref(fromPage, path.join("assets", "logo-black.svg"));
-      const faviconHref = toHref(fromPage, path.join("assets", "logo-mark.svg"));
+      const href = (to) => escapeHtml(toHref(fromPage, to));
 
       // Browser tab: the site name on the home page, "<page> · <site>" elsewhere.
-      const isHome = page.outputRelPath === homeRelPath;
       const pageTitle = isHome ? strings.siteName : `${page.title} · ${strings.siteName}`;
 
-      const html = template
-        .replaceAll("{{htmlLang}}", escapeHtml(lang))
-        .replaceAll("{{pageTitle}}", escapeHtml(pageTitle))
-        .replaceAll("{{title}}", escapeHtml(page.title))
-        .replaceAll("{{sidebar}}", sidebar)
-        .replaceAll("{{content}}", contentHtml)
-        .replaceAll(
-          "{{homeHref}}",
-          escapeHtml(toHref(page.outputRelPath, homeRelPath)),
-        )
-        .replaceAll("{{cssHref}}", escapeHtml(cssHref))
-        .replaceAll("{{logoHref}}", escapeHtml(logoHref))
-        .replaceAll("{{faviconHref}}", escapeHtml(faviconHref))
-        .replaceAll("{{languageSwitch}}", languageSwitch);
+      // Home: the banner. Other pages: their title as H1.
+      const heroHtml = isHome
+        ? fillPlaceholders(hero, {
+            startHref: escapeHtml(toHref(page.outputRelPath, startRelPath)),
+          })
+        : renderPageHeader(page);
+
+      const html = fillPlaceholders(template, {
+        htmlLang: escapeHtml(lang),
+        pageTitle: escapeHtml(pageTitle),
+        sidebar,
+        hero: heroHtml,
+        content: contentHtml,
+        homeHref: escapeHtml(toHref(page.outputRelPath, homeRelPath)),
+        cssHref: href("styles.css"),
+        jsHref: href("site.js"),
+        logoHref: href(path.join("assets", "logo-white.svg")),
+        faviconHref: href(path.join("assets", "logo-mark.svg")),
+        languageSwitch,
+      });
 
       await fs.writeFile(outFileAbs, html, "utf8");
     }
