@@ -21,8 +21,8 @@ Use `PORT=8080 npm run docs:serve` to pick another port. To only build without s
 - **Languages**: each folder directly under `docs/src/` that contains at least one Markdown page is a language
   (today: `docs/src/en/`). Folders such as `docs/src/fr/` are picked up automatically once they contain pages.
 - **Private (not built)**: `docs/src/private/`
-- **Shared static assets**: `docs/src/assets/` (the logos: `logo-black.svg` for light
-  backgrounds, `logo-white.svg` for dark ones, `logo-mark.svg` as favicon). Page images are not in the repo: `/sync-docs`
+- **Shared static assets**: `docs/src/assets/` (the logos: `logo-white.svg` on the site's dark sidebar
+  and top bar, `logo-mark.svg` as favicon, `logo-black.svg` kept for other uses). Page images are not in the repo: `/sync-docs`
   uploads them to the OpenHEXA workspace `snt-toolbox-docs` and the pages link to them there (ADR 0006).
   So a local build shows page images only with a network connection.
 
@@ -31,14 +31,19 @@ Use `_` for drafts you want to keep in the tree without publishing them.
 
 ### Templates
 
-- **HTML template**: `docs/templates/page.html`
-- **CSS**: `docs/templates/styles.css`
+The look is described in ADR 0007 ("Hex atlas").
+
+- **HTML template**: `docs/templates/page.html` (every page: sidebar, controls, content, footer)
+- **Home banner**: `docs/templates/hero.html` (replaces the page title on the home page only)
+- **CSS**: `docs/templates/styles.css` (light and dark themes, phone layout)
+- **Script**: `docs/templates/site.js` (theme toggle, banner hexagons; the site works without it)
+- **Interface text**: `docs/templates/i18n/<lang>.json` (see below)
 
 ### Output
 
 The build generates:
 
-- `docs/build/styles.css`
+- `docs/build/styles.css` and `docs/build/site.js`
 - `docs/build/assets/` (copied from `docs/src/assets/`)
 - `docs/build/<lang>/**` for each language that has pages
 - `docs/build/index.html` (redirects to `./en/index.html`, or to the first language that has pages)
@@ -58,20 +63,56 @@ The build generates:
 The **first page in that order** is the home page. The language's `index.html` redirects to it, and the
 sidebar brand links to it. So `00-home.md` is the landing page.
 
+The home page shows the purple banner (`hero.html`) instead of its own title. The banner's headline,
+intro and buttons are interface text, not page content; its "Start" button opens the second page in order.
+
 ### Page title
 
 The generator uses the **first H1** (`# ...`) in each Markdown file as the page title and removes that H1 from the rendered content body.
 
+The browser tab shows the site name (`siteName` in the interface text) on the home page, and
+`<page title> · <site name>` on the other pages.
+
+### Interface text
+
+Text that belongs to the site rather than to a page (site name, "Documentation" under the logo, labels)
+lives in `docs/templates/i18n/<lang>.json` and is written into the template wherever it says `{{t:key}}`.
+`en.json` is required; another language's file overrides it key by key, so a missing key falls back to
+English. A `{{t:key}}` with no value in `en.json` stops the build with `Missing interface string "key"`.
+Values are inserted as HTML (they may hold links), so only put trusted text there; some go into
+attributes, so do not use `"` in them.
+
 ### Sidebar (TOC)
 
-- Pages are grouped by **top-level folder** (section header), in order of their first page.
-- Files directly under `docs/src/<lang>/` appear without a section header.
+- A page whose title starts with a number (`1. Data…` or `1) Data…`) is an **SNT step**.
+- Pages fall in three groups: before the first step ("Start here"), from the first to the last step
+  ("The SNT steps"), after the last step ("Help"). Empty groups are not shown; with no step at all, every page
+  is in "Start here". Group names come from the interface text (`navStart`, `navSteps`, `navHelp`).
+- Each link has a hexagon badge: the step number (dropped from the link text; the page's H1 keeps it),
+  `•` for the home page, `i` for other pages of "Start here", `?` in "Help".
+- Folders under `docs/src/<lang>/` do not make groups.
+
+### Tables
+
+Each table is wrapped in a box that scrolls sideways if needed. Under 700px wide each row is shown as a
+card, with the column heading above each cell (the generator writes it in a `data-l` attribute).
+
+### Light and dark mode
+
+The site follows the system setting. The toggle (top right) overrides it and keeps the choice in
+`localStorage` under `snt-theme` (`light` or `dark`). A small script in the page `<head>` applies a stored
+choice before the page is drawn. Without JavaScript the toggle is hidden and the system setting applies.
 
 ### Language switcher
 
-- The language selector appears at the **top-right of the page** only when **two or more languages** have pages.
-  With one language (today, English only), it is not shown.
-- When switching languages, it tries to open the **same source-relative page** in the other language (same path under `docs/src/<lang>/`, same file name).
+- The language links (`EN`, `FR`, …) appear at the **top-right of the page** only when **two or more languages**
+  have pages. With one language (today, English only), they are not shown. They are plain links, so they work
+  without JavaScript.
+- When switching languages, it opens the page with the **same order prefix** in the other language
+  (`01-what-the-toolbox-does.md` ↔ `01-que-fait-la-boite-a-outils.md`), so page names and URLs can be
+  translated. Each language's Claude Doc therefore keeps the same tabs in the same order (ADR 0004).
+  A file without an order prefix pairs on its full path. Two pages of one language with the same
+  prefix stop the build.
 - If that translation does not exist, it falls back to that language’s home page.
 
 ## Adding new pages
@@ -90,7 +131,10 @@ npm run docs:serve
 
 ## Notes
 
-- The output uses plain HTML+CSS and a CSS-only mobile hamburger menu for the sidebar.
+- The output is plain HTML and CSS plus one small script (`site.js`). Under 900px wide the sidebar becomes a
+  dark top bar with a menu button; the menu is a CSS-only drawer (a hidden checkbox), so it works without
+  JavaScript.
+- Fonts: Rajdhani (headings, numerals) and Mulish (text), from Google Fonts.
 - The generator script lives in `docs/scripts/build-docs.mjs`.
 
 ## Licence

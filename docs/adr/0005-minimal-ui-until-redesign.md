@@ -1,6 +1,6 @@
 # 0005. Minimal UI changes until a redesign with the Bluesquare design system
 
-- Status: accepted
+- Status: superseded by [0007](0007-site-design-hex-atlas.md)
 - Date: 2026-11-10
 
 ## Context

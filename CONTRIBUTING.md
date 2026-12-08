@@ -55,7 +55,7 @@ Then open `docs/build/index.html` in a browser.
 |------|------------|
 | `docs/src/<lang>/` | Generated Markdown pages (do not edit) |
 | `.claude/skills/sync-docs/` | The `/sync-docs` skill and its script |
-| `docs/templates/` | HTML template and CSS of the site |
+| `docs/templates/` | Site template, Home banner, CSS, script and interface text (`i18n/<lang>.json`) |
 | `docs/scripts/build-docs.mjs` | The site generator |
 | `.github/workflows/` | Build and deploy pipeline |
 | `PLAN.md` | Current work plan |

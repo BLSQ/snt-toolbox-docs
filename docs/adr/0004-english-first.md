@@ -17,10 +17,17 @@ doc, or elsewhere).
 - `/sync-docs` takes an optional language and doc link, so a French doc can later be synced into
   `docs/src/fr/` the same way.
 
+## Update 2026-12-08: one Claude Doc per language
+
+Decided: each language has its own Claude Doc, with the same tabs in the same order as the English
+one (the French doc starts as a copy and is translated tab by tab). Tab titles and page URLs may be
+translated: pages are paired across languages by their order prefix, not by their name (ADR 0007).
+Interface text is translated in `docs/templates/i18n/<lang>.json`.
+
 ## Open question
 
-Who owns the French translation, and where is it written? When this is settled, record it here
-(or in a new ADR) and set the status to accepted.
+Who owns the French translation? When this is settled, record it here (or in a new ADR) and set the
+status to accepted.
 
 ## Consequences
 
