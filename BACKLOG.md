@@ -29,8 +29,9 @@ as a step (and remove it from here).
   script; needs lists per language), Vale (custom rules, also usable for style: product names, banned
   phrases), or an LLM review of the diff (catches tone, costs money, varies between runs, so warn only).
   Suggested: start with Vale or a wordlist as a warning, make it blocking once false positives are tuned.
-- **`/sync-docs` cases not seen yet.** Code blocks, task lists, pending suggestions and sub-tabs have not
-  appeared in the doc; check the output the first time they do.
+- **`/sync-docs` cases not seen yet.** Code blocks, task lists and pending suggestions have not appeared
+  in the doc; check the output the first time they do. (Sub-tabs appeared in December 2026: `PLAN.md`,
+  ADR 0008.)
 - **Theme toggle without JavaScript.** With JavaScript off, the light/dark toggle is hidden and the site
   follows the system setting (ADR 0007, by design: the choice is stored by the script). Noted 2026-12-08
   to revisit. Options: keep as is; or a CSS-only toggle (hidden checkbox) that switches the theme for the

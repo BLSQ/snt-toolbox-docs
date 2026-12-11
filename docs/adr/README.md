@@ -15,3 +15,4 @@ and mark the old one "superseded by NNNN".
 | [0005](0005-minimal-ui-until-redesign.md) | Minimal UI changes until a redesign with the Bluesquare design system | superseded by 0007 |
 | [0006](0006-images-in-openhexa-public-folder.md) | Images are hosted in an OpenHEXA public folder, not in git | accepted |
 | [0007](0007-site-design-hex-atlas.md) | Site design: "Hex atlas" look, own CSS on the homemade generator | accepted |
+| [0008](0008-sub-tabs-become-sub-pages.md) | Sub-tabs become sub-pages (`NN.MM-` prefix, flat URLs, nested sidebar) | accepted |
