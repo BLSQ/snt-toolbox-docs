@@ -14,7 +14,8 @@ To change the documentation, edit the Claude Doc.
 
 ## Publishing changes
 
-1. **Edit the Claude Doc.** One tab = one page on the site. Tab order = page order; the first tab is the home page.
+1. **Edit the Claude Doc.** One tab = one page on the site; a sub-tab is a sub-page, listed under its tab
+   (one level of sub-tabs only). Tab order = page order; the first tab is the home page.
 2. **Sync.** Once the doc's content is approved for publication, run `/sync-docs` from the repo root,
    in Claude Code. It reads the doc and first shows a summary of what would change (pages added,
    removed or changed, images to upload), and asks before writing anything. On your yes, it uploads new

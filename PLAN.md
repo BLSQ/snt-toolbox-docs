@@ -1,202 +1,176 @@
-# Plan: site redesign, "Hex atlas" (Jira SNT25-735)
+# Plan: sub-tabs become sub-pages
 
-Status: **in progress** (started 2026-12-08). The previous plan (images out of the repo, ADR 0006, done
-2026-12-08 except its optional step 5, now in `BACKLOG.md`) is in git history.
+Status: **in progress** (started 2026-12-11). The previous plan ("Hex atlas" redesign, SNT25-735, merged
+as PR #10) is in git history. Still open from it: the user checks the live site and closes SNT25-735.
 
 This file is the hand-off point between agent sessions. Read it fully before doing anything,
 then pick up the first unchecked step.
 
-**Goal:** give the site the chosen "Hex atlas" look, a light/dark toggle, a proper browser-tab title,
-and the groundwork for more languages, without touching page content.
+**Goal:** the site shows the Claude Doc's sub-tabs as sub-pages, in the doc's order, so the doc as it
+stands (two sections of six numbered steps) can be synced.
 
-**Architecture:** the homemade generator stays (ADR 0007). It gains interface strings per language
-(`docs/templates/i18n/<lang>.json`), pairs pages across languages by order prefix, and fills a new
-template, stylesheet and small script. No new npm dependency.
+**Architecture:** sub-tab files get an `NN.MM-` prefix; the sync numbers tabs per parent; the
+generator sorts by the prefix numbers, links each sub-page to its parent and nests the sidebar.
+URLs stay flat. No new npm dependency.
 
-**Spec:** `docs/adr/0007-site-design-hex-atlas.md` (read it first; it holds every colour, string rule
-and behaviour). Reference prototype: linked in the ADR.
+**Spec:** `docs/adr/0008-sub-tabs-become-sub-pages.md` (read it first). Also ADR 0003 (page order)
+and 0007 (sidebar, languages).
 
 ## Working rules for agents
 
-- One step = one PR (unless the user groups steps). Finish a step, hand over the git commands
+- One step = one PR unless the user groups steps. Finish a step, hand over the git commands
   (`git add` list, commit message, PR title and description), **stop**. Do not edit files for the next
-  step until the user confirms the current one is committed. The user's branch for this work is
-  `SNT25-735_improve-ui`.
-- **Never change `docs/src/<lang>/`.** Test anything that needs extra pages (French, long titles) on
-  a scratch copy of the repo in the session scratchpad, never in the repo.
+  step until the user confirms the current one is committed. Do not invent branch names.
+- **Never change `docs/src/<lang>/` and never run a real sync on the repo.** Steps 2 and 3 are
+  tested on a scratch copy with made-up pages (no doc content, no images):
+  `S=<session scratchpad>/repo; mkdir -p $S && tar -cf - --exclude=docs/build docs .claude package.json | tar -C $S -xf - && ln -s "$PWD/node_modules" $S/node_modules`.
+  (`cp` is refused: the `docs/build/**` deny rule also matches reading from it, so a copy of the build
+  is made with `tar -C docs/build -cf - . | tar -C <dest> -xf -`. Use absolute scratch paths in commands:
+  a relative `docs/build/…` is checked against the repo.)
+  Write test files there with the Write tool. `rm -rf` is denied; the build clears `docs/build/` itself.
+- `sync.mjs` reads the OpenHEXA workspace API even in a run without images (API key from
+  `~/.openhexa.ini`, see the skill). Running the scratch copy's `sync.mjs` asks for permission: say
+  that it is the scratch copy with made-up tabs. `OpenHEXA API: Resolver requires an authenticated user`
+  means the key is no longer valid: the user refreshes it (`openhexa workspaces add snt-toolbox-docs`).
 - Never stage anything under `ignore/`; never edit `docs/build/`.
-- Before claiming a step is done, run `npm run docs:build` and check its output (commands below).
+- Before claiming a step is done, run `npm run docs:build` (in WSL: `source ~/.nvm/nvm.sh` first) and
+  check its output.
 
-## Global constraints (from ADR 0007)
+## Global constraints
 
-- No new npm dependency; Node >= 20; output stays static files that work from GitHub Pages.
-- Fonts: Rajdhani 500/600/700 (headings, numerals, brand subtitle), Mulish 400/600/700/800 (text),
-  one Google Fonts `<link>`; Roboto goes.
-- Colours exactly as listed in ADR 0007; the rail is dark in both themes.
-- `localStorage` key `snt-theme`, values `light` | `dark`; no stored value = follow the system.
-- Interface text only from `i18n/<lang>.json`, falling back to `en.json` per key. Values are trusted
-  HTML written by us (the licence line has links): they are inserted unescaped. Page titles from the
-  Markdown stay escaped as today.
-- The site must work without JavaScript: navigation (drawer included) and the system theme. Only the
-  toggle and the banner's hexagons need the script.
-- Works at 360px wide with no sideways scroll; touch targets at least 44px; visible keyboard focus.
+- No new npm dependency; Node >= 20; static output that works on GitHub Pages; works without JavaScript.
+- One level of sub-tabs only. Prefix shapes: `NN-` and `NN.MM-`, two digits each (`String(i).padStart(2, "0")`).
+- Sub-page numbers `MM` start at `01`; top-level numbers `NN` start at `00` (Home).
+- URLs stay flat: `03.01-create-a-demo-account.md` → `create-a-demo-account.html`.
+- Translations pair on the full prefix (`02.01`).
+- Old URLs are not redirected (ADR 0008).
 
 ## Review focus (checked in the step that owns them)
 
-1. Theme flash: a stored `dark` choice must apply before first paint (inline `<head>` script). Step 3.
-2. No JavaScript: drawer opens and closes (CSS checkbox, as today), theme follows the system. Step 3.
-3. Real content: the 17 OpenHEXA-hosted screenshots, the tables of "What the toolbox does" and the
-   `###` headings render well in both themes and at 360px. Step 3.
-4. Long titles: a long tab name wraps in the rail and the H1 without overflow (test on a scratch copy
-   with a 60-character tab title). Step 3.
-5. Language pairing: a French doc with a missing tab falls back to the French Home; an extra French
-   tab has no English link and falls back to the English Home. Step 2.
+1. Numeric order: `02.10-…` sorts after `02.09-…` and before `03-…` (numbers, not text). Step 2.
+2. Same step number in two sections (`02.01` "1. …" and `03.01` "1. …"): distinct URLs, the right
+   link marked current, the right parent link. Step 2.
+3. Two sub-tabs with the same name under different parents (both "Share results"): the sync stops
+   with `Two tabs give the same page name` before writing anything. Step 3.
+4. French pairing: `fr/02.01-…` pairs with `en/02.01-…`; an English sub-page with no French
+   counterpart links to the French Home. Step 2.
+5. Narrow screen and no JavaScript: the nested list shows in the drawer; a 60-character sub-page
+   title wraps in the rail and the H1. Step 2.
 
 ## Steps
 
-### Step 1 — ADR 0007, ADR 0004 update, this plan
+### Step 1 — ADR 0008, this plan
 
-- [x] `docs/adr/0007-site-design-hex-atlas.md` (supersedes 0005), ADR index, 0005 status,
-      0004 update (one Claude Doc per language, same tabs, same order), `BACKLOG.md` (UI redesign item
-      removed; images CI guard and two Home content fixes added), this `PLAN.md`.
-- [x] User: commit. Done 2026-12-08 (4a1c332).
+- [x] `docs/adr/0008-sub-tabs-become-sub-pages.md`, ADR index, this `PLAN.md`, `BACKLOG.md`
+      (sub-tabs removed from "`/sync-docs` cases not seen yet").
+- [x] User: commit.
 
-### Step 2 — Generator: interface strings, tab title, pairing by order prefix
+### Step 2 — Generator: `NN.MM-` prefixes, parents, nested sidebar
 
-Old look kept; only the generator and a few template placeholders change.
-
-**Files:** `docs/scripts/build-docs.mjs`, `docs/templates/page.html`, new `docs/templates/i18n/en.json`,
-`docs/README.md` (sections "Language switcher", "Page title", new "Interface text"),
-`.claude/skills/sync-docs/SKILL.md` (one line: another language's doc must keep the English tab order).
-
-**Produces** (in `build-docs.mjs`, used by step 3):
-- `loadStrings(lang: string): Promise<Record<string, string>>`: `en.json` merged with `<lang>.json`
-  if it exists (missing file is fine; invalid JSON fails the build).
-- `fillStrings(html: string, strings): string`: replaces every `{{t:key}}`; an unknown key throws
-  `Missing interface string "<key>"`, so a typo fails the build instead of shipping `{{t:…}}`.
-- `pageKey(sourceRel: string): string`: folder plus order prefix (`01-what-the-toolbox-does.md` →
-  `01`); a file without prefix keys on its full relative path. Replaces `sourceRel` as the key of
-  `pagesByLangAndSourceRel` (rename it `pagesByLangAndKey`).
-- `{{pageTitle}}` in `<title>`: `strings.siteName` on the home page, else
-  `` `${title} · ${strings.siteName}` `` (escaped).
-
-- [x] `i18n/en.json` with at least `siteName` = `SNT Toolbox Documentation`, `brandSubtitle` =
-      `Documentation`, `language` = `Language`; use them in `page.html` (`{{t:brandSubtitle}}` in place
-      of the two hard-coded "Documentation", `{{pageTitle}}` in `<title>`).
-- [x] Implement the four items above. Also: two pages of one language with the same order prefix
-      stop the build (they could not be paired).
-- [x] Check in the repo: `npm run docs:build` prints `languages: en; pages: 9`;
-      `grep -o '<title>[^<]*' docs/build/en/home.html` → `<title>SNT Toolbox Documentation`;
-      same on `what-the-toolbox-does.html` → `<title>What the toolbox does · SNT Toolbox Documentation`;
-      `grep -c '{{' docs/build/en/*.html` → 0 for every file.
-- [x] Check on a scratch copy: add `docs/src/fr/00-accueil.md` (`# Accueil`), `01-que-fait-la-boite-a-outils.md`
-      and `09-page-en-plus.md`, then build:
-      `en/what-the-toolbox-does.html` links to `../fr/que-fait-la-boite-a-outils.html`;
-      `en/faq.html` (no `08` in French) links to the French home `../fr/accueil.html`;
-      `fr/page-en-plus.html` links to `../en/home.html`; `fr/accueil.html` has
-      `<title>SNT Toolbox Documentation` (no `fr.json`: English fallback).
-      Put `{{t:nope}}` in the scratch `page.html`: the build fails with `Missing interface string "nope"`.
-      Done 2026-12-08, all as expected; also checked: a `fr.json` key overrides English, invalid
-      JSON and a duplicate prefix stop the build with a clear error.
-- [x] User: commit. Done 2026-12-08 (23eed37). No PR yet: steps 1 to 3 go in one PR.
-
-**Hand-off note for step 3 (2026-12-08).** Steps 1 and 2 were done in one session; step 3 starts in a
-fresh one. Read ADR 0007 first, then the prototype (`read_artifact` on the link in the ADR) for the
-markup and CSS to port: it is plain HTML/CSS/JS in one `index.html`, Home only, with the logos as
-sibling files. Port its look, not its code structure: the prototype builds the nav in JavaScript and
-opens the menu with `<details>`; the site builds the nav in the generator and keeps the CSS checkbox
-drawer (see "Build notes" below). Test pages for long titles and French go in a scratch copy in the
-session scratchpad (`cp -r docs package.json <scratch>/` and symlink `node_modules`; Write the test
-pages there with the Write tool). `rm -rf` is denied by the settings: the build script clears
-`docs/build/` itself.
-
-### Step 3 — The new look: template, CSS, script, Home banner, footer
-
-**Files:** rewrite `docs/templates/page.html` and `docs/templates/styles.css`; new
-`docs/templates/site.js` and `docs/templates/hero.html`; `docs/templates/i18n/en.json` (all strings
-below); `docs/scripts/build-docs.mjs`; `docs/README.md` (sidebar, templates, output, notes);
-`CLAUDE.md` and `CONTRIBUTING.md` folder maps (`docs/templates/`: template, CSS, script, strings).
-
-**Consumes:** `loadStrings`, `fillStrings`, `pageKey`, `{{pageTitle}}` from step 2.
+**Files:** `docs/scripts/build-docs.mjs`, `docs/templates/styles.css`, `docs/README.md` (sections
+"Page order and URLs", "Sidebar (TOC)", "Adding new pages"), `CONTRIBUTING.md` (line "One tab = one
+page": a sub-tab is a sub-page under its tab).
 
 **Produces** (in `build-docs.mjs`):
-- `navGroups(pages): Array<{ key: "start" | "steps" | "help", pages }>`: a page is a step when its
-  title matches `/^(\d+)[.)]\s+/`; pages before the first step are `start`, from the first to the
-  last step `steps`, after it `help`; no steps at all → one `start` group. Empty groups are dropped.
-  Group headings from strings `navStart`, `navSteps`, `navHelp`.
-- `navBadge(page, groupKey, isHome): string`: step number, else `•` for home, `i` in `start`, `?` in
-  `help`, `•` otherwise. Link text drops the step number (`1. Data…` → `Data…`); the H1 keeps it.
-- `{{hero}}`: `hero.html` filled with strings on the home page (its "Start" button links to the
-  second page in order); on other pages a page header with the H1, and the badge for steps.
-- `renderLanguageSwitch`: links, not a `<select>` (works without JS): one `<a>` per language with
-  `hreflang`, `lang`, upper-case code, `aria-current="true"` on the current one; still only when
-  two or more languages have pages.
-- `site.js` copied to `docs/build/site.js`, linked with `defer` through `{{jsHref}}`.
+- `ORDER_PREFIX = /^(\d+)(?:\.(\d+))?-/`, used by `stripOrderPrefix` and `pageKey` (key `02.01`).
+- `orderOf(fileName: string): number[] | null`: `[2]` for `02-x.md`, `[2, 1]` for `02.01-x.md`, `null`
+  without prefix. A name that starts with digits and dots but does not match (`02.01.01-x.md`,
+  `02.-x.md`) throws `Bad order prefix in "<sourceRel>": use NN- or NN.MM-`.
+- Page objects gain `order`, `parent` (page or `null`) and `children` (pages, in order).
+- `linkParents(pages)`: for each `[NN, MM]` page, the parent is the page in the same folder and
+  language with order `[NN]`; none → throws `Sub-page "<sourceRel>" has no parent page "NN-…"`.
+- Sort: compare `order` arrays number by number, the shorter first when one is a prefix of the other
+  (`[2]` < `[2, 1]` < `[2, 10]` < `[3]`); pages without prefix after all others; ties by `sourceRel`.
+  Replaces today's `localeCompare` sort.
+- `navGroups`: a page is in "The SNT steps" range when `stepNumber(p)`, `p.parent` or `p.children.length`.
+- `renderSidebar`: top-level pages as today; a page with children gets, inside its `<li>` after its
+  `<a>`, `<ul class="nav__sub">` with one `<li>` per child (badge = `stepNumber(child)` or `•`, link
+  text without the number). `aria-current="page"` only on the current page's own link.
+- `renderPageHeader`: for a page with a parent, `<p class="page-parent"><a href="…">Parent title</a></p>`
+  before the H1, inside `<header class="page-head">` (title escaped, href from `toHref`).
+- CSS: `.nav__sub` indented under its parent's text (badges of sub-pages line up with the parent's
+  text, not its badge); `.page-parent` small, muted, above the title. Both themes, rail and drawer.
 
-Strings to add to `en.json` (exact copy; the prototype has them in place):
-`heroTitle` "SNT Toolbox documentation"; `heroLead` "Run and update subnational tailoring analyses for
-malaria: from routine data in OpenHEXA to costed scenarios in SNT Explorer."; `heroStart` "Start: what
-the toolbox does"; `heroDemo` "Open the demo"; `navStart` "Start here"; `navSteps` "The SNT steps";
-`navHelp` "Help"; `openMenu` "Open navigation"; `closeMenu` "Close navigation"; `themeToDark` "Switch to
-dark mode"; `themeToLight` "Switch to light mode"; `kitTitle` "The SNT Toolbox"; `kitIntro` "Two
-components: SNT Stratification and SNT Explorer. Use one or both. Each works on its own; together, SNT
-Explorer uses the results of the stratification pipelines. Project website: <a
-href="https://www.snt-toolbox.org">snt-toolbox.org</a>."; `stratTitle` "SNT Stratification";
-`stratDesc` "Data pipelines in OpenHEXA: from routine and global data to SNT indicators";
-`explorerTitle` "SNT Explorer"; `explorerDesc` "Web application for stratification, budgets and
-scenarios"; `ohDocs` "OpenHEXA documentation"; `ohApp` "OpenHEXA"; `demo` "SNT Explorer demo";
-`sourceCode` "Source code"; `licence` "Text and images © 2026 Bluesquare, licensed under <a
-href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Site code under the MIT licence. The
-SNT Toolbox logo and other trademarks are not covered by these licences.". URLs stay in the template.
+- [x] Before editing: `npm run docs:build`, then copy `docs/build` to `<scratchpad>/before` (with `tar`, see above).
+- [x] Implement.
+- [x] Repo check: `npm run docs:build` still prints `languages: en; pages: 9`, and
+      `diff -r <scratchpad>/before docs/build` reports only `styles.css` (no repo page has a parent,
+      so their HTML must not change).
+- [x] Scratch check. In `$S/docs/src/en/` (delete the copied pages first with `rm $S/docs/src/en/*.md`)
+      write: `00-home.md` (`# Home`), `01-what-the-toolbox-does.md`, `02-openhexa-data-and-analysis.md`
+      (`# OpenHEXA: data and analysis`), `02.01-create-a-workspace.md` (`# 1. Create a workspace`),
+      `02.02-run-pipelines.md` (`# 2. Run pipelines`), `02.10-tenth-step.md` (`# 10. Tenth step`),
+      `03-snt-explorer-planning.md` (`# SNT Explorer: planning`), `03.01-create-a-demo-account.md`
+      (`# 1. Create a demo account`), `04-faq.md` (`# FAQ`); in `$S/docs/src/fr/`: `00-accueil.md`,
+      `02-openhexa-donnees-et-analyse.md`, `02.01-creer-un-espace.md` (the French `02-` parent was missing
+      from the first version of this list: without it the build rightly stops with "no parent page").
+      Build in `$S` (`node docs/scripts/build-docs.mjs`). Expected:
+      `pages: 12`; flat files `en/create-a-workspace.html`, `en/tenth-step.html`; in
+      `en/home.html` the rail lists, in this order: Home, What the toolbox does, OpenHEXA: data and
+      analysis [Create a workspace, Run pipelines, Tenth step], SNT Explorer: planning [Create a demo
+      account], FAQ, with the bracketed ones inside `ul.nav__sub`; `en/create-a-demo-account.html`
+      has `aria-current` on that link only and a `page-parent` link to `snt-explorer-planning.html`;
+      `en/create-a-workspace.html` links to `../fr/creer-un-espace.html`; `en/run-pipelines.html`
+      (no French `02.02`) links to `../fr/accueil.html`.
+- [x] Scratch error checks, one at a time, each build must fail with the message above: add
+      `05.01-orphan.md`; add `02.01.01-deep.md` (also tried: `02.-dot.md`).
+- [x] Browser check on the scratch build (`npm run docs:serve` from `$S`): light and dark, 1280px and the narrow drawer (no JavaScript too); rename `02.01`'s title to
+      60 characters: it wraps in the rail and the H1. Agent describes, user runs the interactive parts.
+- [x] User: commit.
 
-Build notes (decisions the prototype does not show):
-- Theme CSS: light values on `:root`; dark values on `:root[data-theme=dark]` and inside
-  `@media (prefers-color-scheme: dark)` for `:root:not([data-theme=light])`.
-- Inline `<head>` script, before the stylesheet: read `snt-theme` in a `try`, set `data-theme` if
-  present. `site.js`: toggle (effective theme = `data-theme`, else the media query), its
-  `aria-label` from `themeToDark`/`themeToLight` (pass both via `data-` attributes on the button),
-  the stacked-table labels (`data-l`) and the banner hexagons (prototype's `drawHex`, redrawn on
-  resize and theme change; nothing to do on pages without `.hexmap`).
-- Mobile: keep today's checkbox drawer (`#nav-toggle`, overlay, close button); top bar `#2A1758`
-  with the white logo. Theme and language controls sit at the top right of the content.
-- Prose must style everything the content uses or may use: `h2`, `h3`, lists, tables (wrapped in an
-  `overflow-x:auto` box by the generator, stacked under 700px), images (max-width 100%, rounded, thin
-  border, no forced `min-width`), `hr`, `blockquote`, inline `code` and `pre`.
+### Step 3 — Sync: number tabs per parent
 
-- [x] Implement, building often with `npm run docs:serve` (http://localhost:8000/).
-- [x] Check build output: `pages: 9`; `grep -c 'class="hexmap"' docs/build/en/*.html` → 1 for
-      `home.html`, 0 elsewhere; `docs/build/site.js` exists; `grep -c '{{' docs/build/en/*.html` → 0;
-      `grep -c 'Roboto' docs/build/en/home.html` → 0. Done 2026-12-08, all as expected.
-- [ ] Check in a browser (agent: describe the checks; user: run them): light and dark at 1280px and
-      360px on Home, "What the toolbox does" (tables) and "Building a scenario" (screenshots);
-      toggle survives a reload with no flash; with JavaScript disabled the drawer works and the theme
-      follows the system; Tab key shows focus on rail links, toggle and footer links.
-      Agent, 2026-12-08: headless Chrome screenshots of the static views look right (light and dark,
-      1280px and 360px through a 360px iframe, open drawer, stacked tables). OpenHEXA's file API
-      answered 502 that day, so page images were checked with a local image on a scratch copy.
-      Interactive checks (toggle, reload, no JavaScript, Tab focus) are left to the user.
-      User, 2026-12-08: without JavaScript the light/dark toggle disappears, as designed; follow-up in
-      `BACKLOG.md`. Phone size not checked: the site is not meant for phone users.
-- [x] Check on a scratch copy: a tab renamed to a 60-character title wraps in the rail and the H1;
-      the French test pages from step 2 show the EN/FR switch with working links. Done 2026-12-08:
-      a 62-character title wraps in both; EN/FR links pair as in step 2 (missing tab → French Home,
-      extra French tab → English Home).
-- [x] User: commit. Done 2026-12-08; steps 1 to 3 merged as PR #10 (squashed into 95d6b18 on `main`).
+**Files:** `.claude/skills/sync-docs/sync.mjs` (header comment and numbering),
+`.claude/skills/sync-docs/SKILL.md` (step 1: keep `subtabOf` as `parent`, no longer "flag it";
+manifest example gains `"parent"`; step 6: N = number of tabs, sub-tabs included).
 
-Decisions taken in step 3 (not in the text above):
-- Stacked-table labels (`data-l`) are written by the generator (a `marked` table renderer), not by
-  `site.js`, so phone tables keep their labels without JavaScript (global constraint).
-- Template placeholders are filled in one pass (`fillPlaceholders`); an unknown `{{name}}` stops the
-  build, like an unknown `{{t:key}}`.
-- One extra interface string, `navLabel` ("Documentation navigation"), for the nav's `aria-label`.
-- The top bar uses the rail colour, so it is `#1A0F33` in dark mode like the rail (ADR 0007).
-- The theme toggle is hidden without JavaScript (a dead button otherwise); the inline `<head>` script
-  adds a `js` class that shows it.
-- Footer links include their host name (`docs.openhexa.com`, `GitHub`) so each is one 44px target.
-- The banner's "Open the demo" button has a solid banner-colour background: on phones it can sit on
-  the hexagons.
+**Consumes:** the `NN.MM-` file shape from step 2.
 
-### Step 4 — Publish and close
+**Produces:** manifest tab field `parent?: string` (the tab id from `tabs[id].subtabOf`). File names:
+top-level tabs sorted by `order` (string compare, as today) get `NN-<slug>.md` from `00`; each one's
+sub-tabs sorted by `order` get `NN.MM-<slug>.md` from `01`. Errors, thrown before anything is
+uploaded or written:
+- `Tab "<name>": parent <id> is not in the manifest`;
+- `Tab "<name>" is under a sub-tab; only one level of sub-tabs is supported`;
+- `Tabs "<a>" and "<b>" have the same order under the same parent; move one in the doc`
+  (for two top-level tabs: `… at the top level; …`).
 
-- [x] User: PR, review the CI build, merge. Done 2026-12-08 (PR #10).
-- [ ] User: check the live site (Home, one step page, dark mode). Close SNT25-735.
+These checks run before the script's first OpenHEXA call, so they need no API key.
+
+- [x] Implement.
+- [x] Scratch check: in a fresh scratch copy `$S2` (made like `$S`, so it holds the repo's 9 pages), write a manifest of made-up tabs that
+      mirrors the doc: Home `a0`, What the toolbox does `a1`, OpenHEXA: data and analysis `a2` with
+      "1. Create a workspace" `b01` and "2. Run pipelines" `b02`, SNT Explorer: planning `a3` with
+      "1. Create a demo account" `b01` and "2. Load data" `b02`, FAQ `a8`. Each `.b64` is a short
+      Markdown body (`base64 -w0`), `bytes` its length, no images; give "2. Load data" one ref
+      `{"label": "OpenHEXA: data and analysis", "tab": <its id>}` with that label in its text.
+      Run `node $S2/.claude/skills/sync-docs/sync.mjs <manifest>` (not `--dry-run`: it must write, into
+      `$S2` only). Expected: written (9) `00-home.md`, `01-what-the-toolbox-does.md`,
+      `02-openhexa-data-and-analysis.md`, `02.01-create-a-workspace.md`, `02.02-run-pipelines.md`,
+      `03-snt-explorer-planning.md`, `03.01-create-a-demo-account.md`, `03.02-load-data.md`,
+      `04-faq.md`; deleted (7) `02-data-orchestration-and-analysis.md` to `08-faq.md`; images (0);
+      `03.02-load-data.md` contains
+      `[OpenHEXA: data and analysis](./openhexa-data-and-analysis.html)`. Then build in `$S2`:
+      `pages: 9`, the link resolves to an existing file.
+- [x] Scratch error checks, each must stop before writing (no file in `$S/docs/src/en/` changes):
+      a sub-tab whose `parent` is another sub-tab; a `parent` id not in the manifest; two sub-tabs of
+      one parent with the same `order`; sub-tabs named "Share results" under both parents. Error
+      checks in `$S2` too: each must leave `$S2/docs/src/en/` as the previous run wrote it.
+- [x] User: commit. Steps 1 to 3 are one PR (branch `sub-pages`, opened at step 1). It changes no
+      content, so it can be merged before step 4.
+
+### Step 4 — Doc clean-up and first sync with sub-tabs (user)
+
+Content work, in the Claude Doc, by the user. Found on 2026-12-11 (scan of all tabs):
+- Repoint the two mention chips to "OpenHEXA (original, to remove)" (Home step list; SNT Explorer ›
+  2. Load and review data) at "OpenHEXA: data and analysis". The Home list also misses the new
+  OpenHEXA tab and "1. Create a demo account".
+- Fix four "point N" references copied from the old single page: OpenHEXA tab ("Point 7"), sub-tab 2
+  ("point 6"), sub-tab 3 ("point 2"), sub-tab 6 ("point 7").
+- Optionally copy the 5-step first run and the cleaning intro from the old tab; move or resolve its
+  open comment threads (DHIS2/HMIS/NMDR naming, data dictionary link); then delete the old tab.
+- Sub-tab 2: "Is the data complete?" ends with "For example:" and nothing after it.
+
+- [ ] User: clean up the doc.
+- [ ] User: run `/sync-docs`, read the dry-run summary, approve. Agent: build, report, hand over git.
+- [ ] User: PR, CI build, merge; check the live site (both sections, one step page of each, FAQ).

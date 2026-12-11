@@ -219,6 +219,26 @@ a:hover {
   min-width: 0;
 }
 
+/* Sub-pages, always open under their parent: their badges line up with the parent's text
+   (link padding 8px + badge 26px + gap 12px = 46px, minus the sub-link's own 8px padding). */
+.nav .nav__sub {
+  margin: 2px 0 6px;
+  padding-left: 38px;
+}
+
+.nav__sub a {
+  min-height: 40px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  font-size: 14px;
+}
+
+.nav__sub .hx {
+  width: 22px;
+  height: 25px;
+  font-size: 12px;
+}
+
 .main {
   display: flex;
   flex-direction: column;
@@ -393,14 +413,35 @@ a:hover {
 
 .page-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  column-gap: 16px;
+  row-gap: 6px;
   max-width: 760px;
   box-sizing: content-box;
   padding: 24px var(--gutter) 0 var(--reading-start);
 }
 
+/* A sub-page's link to its parent: a line of its own above the badge and title. */
+.page-parent {
+  flex: 0 0 100%;
+  margin: 0;
+  font: 700 14px/1.4 var(--font-text);
+}
+
+.page-parent a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.page-parent a:hover {
+  color: var(--link);
+  text-decoration: underline;
+}
+
+/* Basis 0: the title stays on the badge's line and wraps there. */
 .page-title {
+  flex: 1 1 0;
   min-width: 0;
   margin: 0;
   font: 700 clamp(32px, 4.2vw, 46px)/1.08 var(--font-head);
@@ -898,7 +939,7 @@ a:hover {
   }
 
   .page-head {
-    gap: 12px;
+    column-gap: 12px;
     padding-top: 12px;
   }
 
