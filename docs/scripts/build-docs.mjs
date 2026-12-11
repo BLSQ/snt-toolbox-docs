@@ -99,19 +99,72 @@ function sanitizeSegment(seg) {
     .replace(/^-|-$/g, "");
 }
 
-// Order prefix such as "00-" or "03-" is used for sorting only, never in URLs.
+// Order prefix: "03-" for a page, "03.01-" for a sub-page of "03-…" (ADR 0003, 0008).
+// Used for sorting and pairing only, never in URLs.
+const ORDER_PREFIX = /^(\d+)(?:\.(\d+))?-/;
+// Starts like an order prefix but is not one: "02.01.01-", "02.-".
+const LOOKS_LIKE_PREFIX = /^\d[\d.]*-/;
+
 function stripOrderPrefix(seg) {
-  return seg.replace(/^\d+-/, "");
+  return seg.replace(ORDER_PREFIX, "");
+}
+
+// Order numbers of a page from its file name: [2] for "02-x.md", [2, 1] for "02.01-x.md",
+// null without a prefix.
+function orderOf(sourceRel) {
+  const name = path.basename(sourceRel);
+  const m = name.match(ORDER_PREFIX);
+  if (!m) {
+    if (LOOKS_LIKE_PREFIX.test(name)) {
+      throw new Error(`Bad order prefix in "${sourceRel}": use NN- or NN.MM-`);
+    }
+    return null;
+  }
+  return m[2] === undefined ? [Number(m[1])] : [Number(m[1]), Number(m[2])];
+}
+
+// Numbers first, the shorter first when one is a prefix of the other ([2] < [2, 1] < [2, 10] < [3]);
+// pages without prefix after all others; ties by source path.
+function comparePages(a, b) {
+  if (a.order && b.order) {
+    const n = Math.min(a.order.length, b.order.length);
+    for (let i = 0; i < n; i++) {
+      if (a.order[i] !== b.order[i]) return a.order[i] - b.order[i];
+    }
+    if (a.order.length !== b.order.length) return a.order.length - b.order.length;
+  } else if (a.order || b.order) {
+    return a.order ? -1 : 1;
+  }
+  return a.sourceRel.localeCompare(b.sourceRel, "en", { numeric: true });
+}
+
+// Links each sub-page ([NN, MM]) to its parent: the page [NN] in the same folder. Pages must be
+// sorted, so children come in order.
+function linkParents(pages) {
+  const topLevel = new Map();
+  for (const p of pages) {
+    if (p.order?.length === 1) topLevel.set(`${path.dirname(p.sourceRel)}:${p.order[0]}`, p);
+  }
+  for (const p of pages) {
+    if (p.order?.length !== 2) continue;
+    const parent = topLevel.get(`${path.dirname(p.sourceRel)}:${p.order[0]}`);
+    if (!parent) {
+      const nn = String(p.order[0]).padStart(2, "0");
+      throw new Error(`Sub-page "${p.sourceRel}" has no parent page "${nn}-…"`);
+    }
+    p.parent = parent;
+    parent.children.push(p);
+  }
 }
 
 // Key that pairs a page with its translations: folder plus order prefix, so
-// "01-what-the-toolbox-does.md" (en) pairs with "01-que-fait-la-boite-a-outils.md" (fr).
-// Each language's Claude Doc has the same tabs in the same order (ADR 0004, 0007).
-// A file without an order prefix pairs on its full relative path.
+// "01-what-the-toolbox-does.md" (en) pairs with "01-que-fait-la-boite-a-outils.md" (fr),
+// and "02.01-…" with "02.01-…". Each language's Claude Doc has the same tabs in the same
+// order (ADR 0004, 0007, 0008). A file without an order prefix pairs on its full relative path.
 function pageKey(sourceRel) {
-  const prefix = path.basename(sourceRel).match(/^(\d+)-/);
+  const prefix = path.basename(sourceRel).match(ORDER_PREFIX);
   if (!prefix) return sourceRel;
-  return path.join(path.dirname(sourceRel), prefix[1]);
+  return path.join(path.dirname(sourceRel), prefix[0].slice(0, -1));
 }
 
 // Interface text (not page content) for one language: en.json, overridden key by key
@@ -217,10 +270,15 @@ function stepNumber(page) {
   return page.title.match(STEP_TITLE)?.[1] ?? null;
 }
 
+// A page with sub-pages and its sub-pages belong to the steps too (ADR 0008).
+function isStepPage(page) {
+  return Boolean(stepNumber(page) || page.parent || page.children.length);
+}
+
 // Sidebar groups: pages before the first step ("start"), from the first to the last step
 // ("steps"), after the last step ("help"). No step at all: one "start" group.
 function navGroups(pages) {
-  const stepIndexes = pages.flatMap((p, i) => (stepNumber(p) ? [i] : []));
+  const stepIndexes = pages.flatMap((p, i) => (isStepPage(p) ? [i] : []));
   if (stepIndexes.length === 0) return [{ key: "start", pages }];
   const first = stepIndexes[0];
   const last = stepIndexes.at(-1);
@@ -244,21 +302,31 @@ function navBadge(page, groupKey, isHome) {
 const NAV_GROUP_STRING = { start: "navStart", steps: "navSteps", help: "navHelp" };
 
 function renderSidebar({ pages, currentPage, homeRelPath, strings }) {
+  const navLink = (p, badge) => {
+    const current = p === currentPage ? ` aria-current="page"` : "";
+    const href = toHref(currentPage.outputRelPath, p.outputRelPath);
+    // The badge shows the step number, so the link text drops it; the H1 keeps it.
+    const text = p.title.replace(STEP_TITLE, "") || p.title;
+    return (
+      `<a href="${escapeHtml(href)}"${current}>` +
+      `<span class="hx" aria-hidden="true">${escapeHtml(badge)}</span>` +
+      `<span class="nav__text">${escapeHtml(text)}</span></a>`
+    );
+  };
+
   return navGroups(pages)
     .map(({ key, pages: groupPages }) => {
       const headingId = `nav-${key}`;
       const items = groupPages
+        // Sub-pages are listed under their parent, always open.
+        .filter((p) => !p.parent)
         .map((p) => {
-          const current = p === currentPage ? ` aria-current="page"` : "";
-          const href = toHref(currentPage.outputRelPath, p.outputRelPath);
-          const badge = navBadge(p, key, p.outputRelPath === homeRelPath);
-          // The badge shows the step number, so the link text drops it; the H1 keeps it.
-          const text = p.title.replace(STEP_TITLE, "") || p.title;
-          return (
-            `<li><a href="${escapeHtml(href)}"${current}>` +
-            `<span class="hx" aria-hidden="true">${escapeHtml(badge)}</span>` +
-            `<span class="nav__text">${escapeHtml(text)}</span></a></li>`
-          );
+          const link = navLink(p, navBadge(p, key, p.outputRelPath === homeRelPath));
+          if (p.children.length === 0) return `<li>${link}</li>`;
+          const sub = p.children
+            .map((c) => `<li>${navLink(c, stepNumber(c) ?? "•")}</li>`)
+            .join("\n");
+          return `<li>${link}\n<ul class="nav__sub">\n${sub}\n</ul></li>`;
         })
         .join("\n");
       return (
@@ -269,11 +337,17 @@ function renderSidebar({ pages, currentPage, homeRelPath, strings }) {
     .join("\n");
 }
 
-// Header of a page other than the home page: its title, with the hexagon badge for steps.
+// Header of a page other than the home page: a link to its parent for a sub-page, then its
+// title, with the hexagon badge for steps.
 function renderPageHeader(page) {
   const step = stepNumber(page);
+  const parent = page.parent
+    ? `<p class="page-parent"><a href="${escapeHtml(
+        toHref(page.outputRelPath, page.parent.outputRelPath),
+      )}">${escapeHtml(page.parent.title)}</a></p>`
+    : "";
   const badge = step ? `<span class="hx hx--title" aria-hidden="true">${escapeHtml(step)}</span>` : "";
-  return `<header class="page-head">${badge}<h1 class="page-title">${escapeHtml(page.title)}</h1></header>`;
+  return `<header class="page-head">${parent}${badge}<h1 class="page-title">${escapeHtml(page.title)}</h1></header>`;
 }
 
 // Links, not a <select>, so switching works without JavaScript.
@@ -340,13 +414,15 @@ async function main() {
         outputRelPath: toOutputRelPath(langSrcDir, file),
         title: title ?? fallbackTitle,
         markdownBody: body,
+        order: orderOf(sourceRel),
+        parent: null,
+        children: [],
       });
     }
 
     // Order comes from the filename (numeric prefix), not from the title.
-    pages.sort((a, b) =>
-      a.sourceRel.localeCompare(b.sourceRel, "en", { numeric: true }),
-    );
+    pages.sort(comparePages);
+    linkParents(pages);
 
     const outputs = new Set();
     for (const p of pages) {

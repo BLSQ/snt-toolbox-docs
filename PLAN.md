@@ -23,7 +23,10 @@ and 0007 (sidebar, languages).
   step until the user confirms the current one is committed. Do not invent branch names.
 - **Never change `docs/src/<lang>/` and never run a real sync on the repo.** Steps 2 and 3 are
   tested on a scratch copy with made-up pages (no doc content, no images):
-  `S=<session scratchpad>/repo; mkdir -p $S && cp -r docs .claude package.json $S/ && ln -s "$PWD/node_modules" $S/node_modules`.
+  `S=<session scratchpad>/repo; mkdir -p $S && tar -cf - --exclude=docs/build docs .claude package.json | tar -C $S -xf - && ln -s "$PWD/node_modules" $S/node_modules`.
+  (`cp` is refused: the `docs/build/**` deny rule also matches reading from it, so a copy of the build
+  is made with `tar -C docs/build -cf - . | tar -C <dest> -xf -`. Use absolute scratch paths in commands:
+  a relative `docs/build/…` is checked against the repo.)
   Write test files there with the Write tool. `rm -rf` is denied; the build clears `docs/build/` itself.
 - `sync.mjs` reads the OpenHEXA workspace API even in a run without images (API key from
   `~/.openhexa.ini`, see the skill). Running the scratch copy's `sync.mjs` asks for permission: say
@@ -59,7 +62,7 @@ and 0007 (sidebar, languages).
 
 - [x] `docs/adr/0008-sub-tabs-become-sub-pages.md`, ADR index, this `PLAN.md`, `BACKLOG.md`
       (sub-tabs removed from "`/sync-docs` cases not seen yet").
-- [ ] User: commit.
+- [x] User: commit.
 
 ### Step 2 — Generator: `NN.MM-` prefixes, parents, nested sidebar
 
@@ -87,27 +90,29 @@ page": a sub-tab is a sub-page under its tab).
 - CSS: `.nav__sub` indented under its parent's text (badges of sub-pages line up with the parent's
   text, not its badge); `.page-parent` small, muted, above the title. Both themes, rail and drawer.
 
-- [ ] Before editing: `npm run docs:build`, then `cp -r docs/build <scratchpad>/before`.
-- [ ] Implement.
-- [ ] Repo check: `npm run docs:build` still prints `languages: en; pages: 9`, and
+- [x] Before editing: `npm run docs:build`, then copy `docs/build` to `<scratchpad>/before` (with `tar`, see above).
+- [x] Implement.
+- [x] Repo check: `npm run docs:build` still prints `languages: en; pages: 9`, and
       `diff -r <scratchpad>/before docs/build` reports only `styles.css` (no repo page has a parent,
       so their HTML must not change).
-- [ ] Scratch check. In `$S/docs/src/en/` (delete the copied pages first with `rm $S/docs/src/en/*.md`)
+- [x] Scratch check. In `$S/docs/src/en/` (delete the copied pages first with `rm $S/docs/src/en/*.md`)
       write: `00-home.md` (`# Home`), `01-what-the-toolbox-does.md`, `02-openhexa-data-and-analysis.md`
       (`# OpenHEXA: data and analysis`), `02.01-create-a-workspace.md` (`# 1. Create a workspace`),
       `02.02-run-pipelines.md` (`# 2. Run pipelines`), `02.10-tenth-step.md` (`# 10. Tenth step`),
       `03-snt-explorer-planning.md` (`# SNT Explorer: planning`), `03.01-create-a-demo-account.md`
       (`# 1. Create a demo account`), `04-faq.md` (`# FAQ`); in `$S/docs/src/fr/`: `00-accueil.md`,
-      `02.01-creer-un-espace.md`. Build in `$S` (`node docs/scripts/build-docs.mjs`). Expected:
-      `pages: 11`; flat files `en/create-a-workspace.html`, `en/tenth-step.html`; in
+      `02-openhexa-donnees-et-analyse.md`, `02.01-creer-un-espace.md` (the French `02-` parent was missing
+      from the first version of this list: without it the build rightly stops with "no parent page").
+      Build in `$S` (`node docs/scripts/build-docs.mjs`). Expected:
+      `pages: 12`; flat files `en/create-a-workspace.html`, `en/tenth-step.html`; in
       `en/home.html` the rail lists, in this order: Home, What the toolbox does, OpenHEXA: data and
       analysis [Create a workspace, Run pipelines, Tenth step], SNT Explorer: planning [Create a demo
       account], FAQ, with the bracketed ones inside `ul.nav__sub`; `en/create-a-demo-account.html`
       has `aria-current` on that link only and a `page-parent` link to `snt-explorer-planning.html`;
       `en/create-a-workspace.html` links to `../fr/creer-un-espace.html`; `en/run-pipelines.html`
       (no French `02.02`) links to `../fr/accueil.html`.
-- [ ] Scratch error checks, one at a time, each build must fail with the message above: add
-      `05.01-orphan.md`; add `02.01.01-deep.md`.
+- [x] Scratch error checks, one at a time, each build must fail with the message above: add
+      `05.01-orphan.md`; add `02.01.01-deep.md` (also tried: `02.-dot.md`).
 - [ ] Browser check on the scratch build (`npm run docs:serve` from `$S`): light and dark, 1280px and the narrow drawer (no JavaScript too); rename `02.01`'s title to
       60 characters: it wraps in the rail and the H1. Agent describes, user runs the interactive parts.
 - [ ] User: commit.

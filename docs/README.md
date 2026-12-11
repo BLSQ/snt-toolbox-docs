@@ -52,11 +52,17 @@ The build generates:
 
 ### Page order and URLs
 
-- Pages are ordered by **filename**, with numbers compared numerically: `00-home.md` before `02-…` before `10-…`.
-  Titles do not affect the order.
-- A leading order prefix `NN-` (digits followed by a dash) is removed from URLs:
-  `00-home.md` → `home.html`, `guides/03-install.md` → `guides/install.html`.
-- Use names such as `00-home.md`, `01-what-the-toolbox-does.md`, `02-…`; the number is only for sorting.
+- Pages are ordered by the **order prefix** of their filename, `NN-` for a page or `NN.MM-` for a sub-page
+  (ADR 0008), with numbers compared numerically: `00-home.md` < `02-…` < `02.01-…` < `02.10-…` < `03-…`.
+  Titles do not affect the order. Files without a prefix come after all others.
+- A sub-page `NN.MM-…` belongs to the page `NN-…` in the same folder, its parent. One level only. A sub-page
+  without its parent stops the build (`Sub-page "…" has no parent page "NN-…"`), and so does a name that
+  starts like a prefix but is not one, such as `02.01.01-…` or `02.-…` (`Bad order prefix`).
+- The order prefix is removed from URLs, so URLs stay flat:
+  `00-home.md` → `home.html`, `03.01-create-a-demo-account.md` → `create-a-demo-account.html`,
+  `guides/03-install.md` → `guides/install.html`.
+- Use names such as `00-home.md`, `01-what-the-toolbox-does.md`, `02-…`, `02.01-…`; the number is only for
+  sorting. `/sync-docs` writes them from the doc's tab order.
 
 ### Home page
 
@@ -84,12 +90,16 @@ attributes, so do not use `"` in them.
 
 ### Sidebar (TOC)
 
-- A page whose title starts with a number (`1. Data…` or `1) Data…`) is an **SNT step**.
+- A page whose title starts with a number (`1. Data…` or `1) Data…`) is an **SNT step**. So is a page with
+  sub-pages, and every sub-page.
 - Pages fall in three groups: before the first step ("Start here"), from the first to the last step
   ("The SNT steps"), after the last step ("Help"). Empty groups are not shown; with no step at all, every page
   is in "Start here". Group names come from the interface text (`navStart`, `navSteps`, `navHelp`).
 - Each link has a hexagon badge: the step number (dropped from the link text; the page's H1 keeps it),
   `•` for the home page, `i` for other pages of "Start here", `?` in "Help".
+- Sub-pages are listed under their parent in a nested `ul.nav__sub`, always open, with their step number as
+  badge (`•` without one). Step numbers can repeat across sections (1 to 6 twice); the nesting tells them
+  apart. A sub-page also shows a link to its parent above its title (`p.page-parent`).
 - Folders under `docs/src/<lang>/` do not make groups.
 
 ### Tables
@@ -109,7 +119,7 @@ choice before the page is drawn. Without JavaScript the toggle is hidden and the
   have pages. With one language (today, English only), they are not shown. They are plain links, so they work
   without JavaScript.
 - When switching languages, it opens the page with the **same order prefix** in the other language
-  (`01-what-the-toolbox-does.md` ↔ `01-que-fait-la-boite-a-outils.md`), so page names and URLs can be
+  (`01-what-the-toolbox-does.md` ↔ `01-que-fait-la-boite-a-outils.md`, `02.01-…` ↔ `02.01-…`), so page names and URLs can be
   translated. Each language's Claude Doc therefore keeps the same tabs in the same order (ADR 0004).
   A file without an order prefix pairs on its full path. Two pages of one language with the same
   prefix stop the build.
@@ -121,7 +131,8 @@ Pages in `docs/src/en/` are generated from the Claude Doc by `/sync-docs` (see `
 add a tab to the doc and sync. The steps below are for trying the generator locally.
 
 1. Create a Markdown file under `docs/src/en/` (and/or another `docs/src/<lang>/`), named with its order prefix,
-   e.g. `docs/src/en/03-configuring-interventions.md`.
+   e.g. `docs/src/en/03-configuring-interventions.md`. For a sub-page of it, use `NN.MM-`, e.g.
+   `docs/src/en/03.01-choose-interventions.md` (the parent `03-…` must exist).
 2. Give it an H1 title as the first heading.
 3. Preview it:
 
