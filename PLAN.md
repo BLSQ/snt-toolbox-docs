@@ -156,7 +156,8 @@ These checks run before the script's first OpenHEXA call, so they need no API ke
       a sub-tab whose `parent` is another sub-tab; a `parent` id not in the manifest; two sub-tabs of
       one parent with the same `order`; sub-tabs named "Share results" under both parents. Error
       checks in `$S2` too: each must leave `$S2/docs/src/en/` as the previous run wrote it.
-- [ ] User: commit.
+- [x] User: commit. Steps 1 to 3 are one PR (branch `sub-pages`, opened at step 1). It changes no
+      content, so it can be merged before step 4.
 
 ### Step 4 — Doc clean-up and first sync with sub-tabs (user)
 
