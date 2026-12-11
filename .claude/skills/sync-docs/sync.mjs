@@ -11,13 +11,17 @@
 //   "workDir": "<folder holding the .b64 files>",
 //   "tabs": [{
 //     "id": "<tab id>", "name": "<tab name>", "order": "<tabs[id].order>",
-//     "b64": "<file in workDir: the export's bytes_b64>", "bytes": <the export's data.bytes>,
+//     "parent": "<tabs[id].subtabOf: only for a sub-tab, the id of the tab it sits under>",
+//     "b64":"<file in workDir: the export's bytes_b64>", "bytes": <the export's data.bytes>,
 //     "dropByline": <true when the paragraph after the title is only chips (date · @person)>,
 //     "images": [{ "alt": "<media alt>", "asset": "<32-hex asset id>", "file": "<downloaded file path>" }],
 //     "refs":   [{ "label": "<mention label>", "tab": "<target tab id>" }]
 //   }]
 // }
 // `images` and `refs` are listed in document order.
+//
+// Pages are named by tab order (ADR 0003, 0008): top-level tabs `NN-<slug>.md` from 00, sub-tabs
+// `NN.MM-<slug>.md` (NN = their parent's number, MM from 01). One level of sub-tabs only.
 //
 // Images are not stored in the repo (ADR 0006): each one is uploaded to the public folder of the
 // OpenHEXA workspace `snt-toolbox-docs` as `public/images/<first 16 hex of its SHA-256>.<ext>`,
@@ -78,17 +82,52 @@ const looseRe = (label) =>
       .join(""),
   );
 
-// Tabs in tab order; 00 = first tab (Home).
-const tabs = [...manifest.tabs].sort((a, b) => (a.order < b.order ? -1 : a.order > b.order ? 1 : 0));
-const width = Math.max(2, String(tabs.length - 1).length);
+// File names (ADR 0008): top-level tabs, sorted by `order`, are NN-<slug>.md from 00 (Home); the
+// sub-tabs of each, sorted by their own `order`, are NN.MM-<slug>.md from 01. One level only.
+// Every check here runs before anything is read from OpenHEXA, uploaded or written.
+const byId = new Map(manifest.tabs.map((t) => [t.id, t]));
+const topLevel = [];
+const subTabs = new Map(); // parent tab id -> its sub-tabs
+for (const t of manifest.tabs) {
+  if (t.parent == null) {
+    topLevel.push(t);
+    continue;
+  }
+  const parent = byId.get(t.parent);
+  if (!parent) throw new Error(`Tab "${t.name}": parent ${t.parent} is not in the manifest`);
+  if (parent.parent != null) throw new Error(`Tab "${t.name}" is under a sub-tab; only one level of sub-tabs is supported`);
+  if (!subTabs.has(parent.id)) subTabs.set(parent.id, []);
+  subTabs.get(parent.id).push(t);
+}
+
+// Siblings in tab order (`order` compared as strings); two equal orders would make the order a guess.
+function inOrder(siblings, where) {
+  siblings.sort((a, b) => (a.order < b.order ? -1 : a.order > b.order ? 1 : 0));
+  for (let i = 1; i < siblings.length; i++) {
+    const [a, b] = [siblings[i - 1], siblings[i]];
+    if (a.order === b.order) throw new Error(`Tabs "${a.name}" and "${b.name}" have the same order ${where}; move one in the doc`);
+  }
+  return siblings;
+}
+
+const two = (i) => String(i).padStart(2, "0");
+const tabs = []; // page order: each top-level tab, then its sub-tabs
+for (const [i, t] of inOrder(topLevel, "at the top level").entries()) {
+  t.prefix = two(i);
+  tabs.push(t);
+  for (const [j, s] of inOrder(subTabs.get(t.id) ?? [], "under the same parent").entries()) {
+    s.prefix = `${t.prefix}.${two(j + 1)}`;
+    tabs.push(s);
+  }
+}
+
 const used = new Set();
-for (const [i, t] of tabs.entries()) {
+for (const t of tabs) {
   t.slug = slugify(t.name);
   if (used.has(t.slug)) throw new Error(`Two tabs give the same page name: ${t.slug}`);
   used.add(t.slug);
-  t.file = `${String(i).padStart(width, "0")}-${t.slug}.md`;
+  t.file = `${t.prefix}-${t.slug}.md`;
 }
-const byId = new Map(tabs.map((t) => [t.id, t]));
 
 // --- OpenHEXA ---------------------------------------------------------------------------------
 

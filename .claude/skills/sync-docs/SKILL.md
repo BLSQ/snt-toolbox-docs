@@ -46,8 +46,10 @@ Work in a fresh folder in your scratchpad (`WORK` below). Make independent conne
 `mcp__claude_ai_Claude_Docs__read` with `ref = {"object":"project","id":"<id at the end of the link>"}`.
 From the reply keep: `value.name` (doc name), `value.artifact.slug` (the doc id, `C = {"kind":"project","id":"<slug>"}`
 below), `value.tabs` (tab id → `name`, `order`, maybe `subtabOf`) and `files` (tab id → body node id in
-`content.id`). Tab order = `tabs[id].order` compared as strings; the script numbers them `00`, `01`, …
-A tab with `subtabOf` is flattened into that order: flag it (the site has no sub-pages yet).
+`content.id`). Tab order = `tabs[id].order` compared as strings. A tab with `subtabOf` is a sub-tab:
+keep that id as its `parent` in the manifest (step 5); it becomes a sub-page under its parent's page
+(ADR 0008). The script numbers top-level tabs `00`, `01`, … and each one's sub-tabs `NN.01`, `NN.02`, …
+Only one level of sub-tabs is supported: a sub-tab under a sub-tab stops the script.
 
 ### 2. For each tab, export it as Markdown
 
@@ -107,12 +109,17 @@ Write `WORK/manifest.json`:
       "b64": "<tab id>.b64", "bytes": 3832, "dropByline": false,
       "images": [{"alt": "…", "asset": "<32 hex>", "file": "<saved path>"}],
       "refs": [{"label": "…", "tab": "<target tab id>"}]
+    },
+    {
+      "id": "<sub-tab id>", "name": "1. …", "order": "<tabs[id].order>", "parent": "<tabs[id].subtabOf>",
+      "b64": "<sub-tab id>.b64", "bytes": 2140, "dropByline": false, "images": [], "refs": []
     }
   ]
 }
 ```
 
-List **every** tab: pages whose tab is not in the manifest are deleted. Then, from the repo root,
+List **every** tab, sub-tabs included: pages whose tab is not in the manifest are deleted. Give
+`parent` only to sub-tabs. Then, from the repo root,
 **dry run first**:
 
 ```bash
@@ -139,14 +146,17 @@ check, not the approval itself.
 
 It names each image by its content (`<first 16 hex of SHA-256>.<ext>`), uploads it to
 `public/images/` in the OpenHEXA workspace if it is not there yet (never overwrites, never deletes), then
-writes `docs/src/<lang>/NN-<slug>.md` (header comment, `# <tab name>`, body) with images linked to
+writes `docs/src/<lang>/NN-<slug>.md`, or `NN.MM-<slug>.md` for a sub-tab (header comment,
+`# <tab name>`, body), with images linked to
 `https://api.openhexa.org/files/snt-toolbox-docs/public/images/<name>`, links tab chips to
 `./<slug>.html`, deletes generated pages whose tab is gone (pages without the header are left alone) and
 removes any leftover files in `docs/src/assets/<lang>/` (where images used to be stored).
 `--dry-run` checks which images are already uploaded, but uploads and writes nothing.
 
-If it stops with a byte-count error, the base64 copy is off: export that tab again and rewrite its
-`.b64` file. If it stops on an image count, recheck that tab's `<media>` list. If it stops on the API key,
+If it stops on the tab structure (a `parent` not in the manifest, a sub-tab under a sub-tab, two
+sibling tabs with the same order, two tabs giving the same page name), nothing has been read, uploaded
+or written: tell the user what to change in the doc. If it stops with a byte-count error, the base64
+copy is off: export that tab again and rewrite its `.b64` file. If it stops on an image count, recheck that tab's `<media>` list. If it stops on the API key,
 access or an upload, nothing has been written: tell the user (see "Before you start"); do not work around it.
 
 ### 6. Check, build, report
@@ -154,7 +164,8 @@ access or an upload, nothing has been written: tell the user (see "Before you st
 1. Check each converted tab link in the changed pages (`git diff docs/src`): the link must sit on the chip's
    words, not on an earlier plain mention of the same words.
 2. Build: `npm run docs:build` (in WSL run `source ~/.nvm/nvm.sh` first). It must end with
-   `Built docs into docs/build (languages: …; pages: N)` where N is the number of tabs.
+   `Built docs into docs/build (languages: …; pages: N)` where N is the number of tabs, sub-tabs
+   included.
 3. Check that each uploaded image loads: `curl -sL -o /dev/null -w '%{http_code} %{content_type}\n' <url>`
    must print `200 image/…`.
 4. Report to the user:

@@ -30,7 +30,8 @@ and 0007 (sidebar, languages).
   Write test files there with the Write tool. `rm -rf` is denied; the build clears `docs/build/` itself.
 - `sync.mjs` reads the OpenHEXA workspace API even in a run without images (API key from
   `~/.openhexa.ini`, see the skill). Running the scratch copy's `sync.mjs` asks for permission: say
-  that it is the scratch copy with made-up tabs.
+  that it is the scratch copy with made-up tabs. `OpenHEXA API: Resolver requires an authenticated user`
+  means the key is no longer valid: the user refreshes it (`openhexa workspaces add snt-toolbox-docs`).
 - Never stage anything under `ignore/`; never edit `docs/build/`.
 - Before claiming a step is done, run `npm run docs:build` (in WSL: `source ~/.nvm/nvm.sh` first) and
   check its output.
@@ -113,9 +114,9 @@ page": a sub-tab is a sub-page under its tab).
       (no French `02.02`) links to `../fr/accueil.html`.
 - [x] Scratch error checks, one at a time, each build must fail with the message above: add
       `05.01-orphan.md`; add `02.01.01-deep.md` (also tried: `02.-dot.md`).
-- [ ] Browser check on the scratch build (`npm run docs:serve` from `$S`): light and dark, 1280px and the narrow drawer (no JavaScript too); rename `02.01`'s title to
+- [x] Browser check on the scratch build (`npm run docs:serve` from `$S`): light and dark, 1280px and the narrow drawer (no JavaScript too); rename `02.01`'s title to
       60 characters: it wraps in the rail and the H1. Agent describes, user runs the interactive parts.
-- [ ] User: commit.
+- [x] User: commit.
 
 ### Step 3 — Sync: number tabs per parent
 
@@ -131,10 +132,13 @@ sub-tabs sorted by `order` get `NN.MM-<slug>.md` from `01`. Errors, thrown befor
 uploaded or written:
 - `Tab "<name>": parent <id> is not in the manifest`;
 - `Tab "<name>" is under a sub-tab; only one level of sub-tabs is supported`;
-- `Tabs "<a>" and "<b>" have the same order under the same parent; move one in the doc`.
+- `Tabs "<a>" and "<b>" have the same order under the same parent; move one in the doc`
+  (for two top-level tabs: `… at the top level; …`).
 
-- [ ] Implement.
-- [ ] Scratch check: in a fresh scratch copy `$S2` (made like `$S`, so it holds the repo's 9 pages), write a manifest of made-up tabs that
+These checks run before the script's first OpenHEXA call, so they need no API key.
+
+- [x] Implement.
+- [x] Scratch check: in a fresh scratch copy `$S2` (made like `$S`, so it holds the repo's 9 pages), write a manifest of made-up tabs that
       mirrors the doc: Home `a0`, What the toolbox does `a1`, OpenHEXA: data and analysis `a2` with
       "1. Create a workspace" `b01` and "2. Run pipelines" `b02`, SNT Explorer: planning `a3` with
       "1. Create a demo account" `b01` and "2. Load data" `b02`, FAQ `a8`. Each `.b64` is a short
@@ -148,7 +152,7 @@ uploaded or written:
       `03.02-load-data.md` contains
       `[OpenHEXA: data and analysis](./openhexa-data-and-analysis.html)`. Then build in `$S2`:
       `pages: 9`, the link resolves to an existing file.
-- [ ] Scratch error checks, each must stop before writing (no file in `$S/docs/src/en/` changes):
+- [x] Scratch error checks, each must stop before writing (no file in `$S/docs/src/en/` changes):
       a sub-tab whose `parent` is another sub-tab; a `parent` id not in the manifest; two sub-tabs of
       one parent with the same `order`; sub-tabs named "Share results" under both parents. Error
       checks in `$S2` too: each must leave `$S2/docs/src/en/` as the previous run wrote it.
