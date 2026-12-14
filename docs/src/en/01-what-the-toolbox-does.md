@@ -4,9 +4,9 @@
 
 This page describes which parts of the SNT process the toolbox covers, from data assembly to costed scenarios, and which it does not. It is organised around the questions most often asked by programmes and partners.
 
-## The SNT process and the toolbox
+## The SNT process and the SNT Toolbox
 
-OpenHEXA covers data assembly and analysis (WHO SNT steps 1–3). SNT Explorer covers situation analysis maps, stratification, intervention targeting, budgeting and scenario comparison (steps 3–8). Impact forecasting (step 6) comes from modelling partners and is shown in SNT Explorer.
+OpenHEXA covers data assembly and analysis (WHO SNT steps 1–3). SNT Explorer covers situation analysis maps, stratification, intervention targeting, budgeting and scenario comparison (steps 3–8). Impact forecasting (step 6) comes from modelling partners and is visualized in SNT Explorer.
 
 ![Screenshot 2026-11-09 at 11.20.27.png](https://api.openhexa.org/files/snt-toolbox-docs/public/images/7e87fa825a0a6eb2.png)
 
@@ -31,8 +31,6 @@ Everything starts with one extraction pipeline that pulls routine data from DHIS
 
 Every pipeline writes its output to a versioned dataset in one standard format. Routine data are stored in long format: year, month, admin unit, facility, indicator, value, with standard indicator codes. This lets each pipeline use the previous one's output, and lets SNT Explorer read the results directly.
 
-The code of the SNT pipelines is open and available on GitHub: [BLSQ/snt\_development](https://github.com/BLSQ/snt_development/tree/main).
-
 ## Where is data checked and cleaned?
 
 In OpenHEXA. The pipelines detect outliers, compute facility reporting rates and adjust incidence for incomplete reporting and care-seeking, before any indicator reaches SNT Explorer. At each of these steps, users choose a method (for example, one of several outlier detection methods) and set its parameters before running the pipeline.
@@ -45,9 +43,7 @@ Data already cleaned outside the toolbox can skip this step and be uploaded dire
 
 ## How flexible is it, and is it a black box?
 
-The toolbox is not a black box.&#32;
-
-The code of each pipeline is visible in the OpenHEXA workspace, each run produces a report, and each output is stored as a versioned dataset that can be opened and downloaded. The user chooses the method at each step. OpenHEXA offers three levels of control over the data analysis:
+The toolbox is not a black box.  The code of each pipeline is visible in the OpenHEXA workspace, each run produces a report, and each output is stored as a versioned dataset that can be opened and downloaded. The user chooses the method at each step. OpenHEXA offers three levels of control over the data analysis:
 
 1. **Menus, no code.** A web app in OpenHEXA guides programme officers through the pipelines. They pick the outlier method, reporting-rate method, population scaling and seasonality thresholds from menus.
 2. **AI assistants.** Analysts describe what they need, and an assistant creates a new pipeline or changes an existing one and adds it to the workflow. Changes apply only after the user accepts them.
@@ -59,17 +55,15 @@ In SNT Explorer, the user has the same control over the planning decisions: the 
 
 In SNT Explorer. The indicators (incidence, prevalence, seasonality and others) come from the OpenHEXA pipelines or are uploaded by the user. Risk stratification is done with composite layers, built in a visual node editor: each indicator is normalized or classified with thresholds, and the results are combined into one risk score or risk class per district. A composite layer can also be built by describing it to the AI assistant.
 
-See [3. Creating composite risk scores](./creating-composite-risk-scores.html).
+See [3. Create risk strata](./create-risk-strata.html).
 
 ## Where do I target interventions and design scenarios?
 
-In SNT Explorer, by building scenarios (see [6. Building a scenario](./building-a-scenario.html)).
+In SNT Explorer, by building scenarios (see [6. Build and compare scenarios](./build-and-compare-scenarios.html)).
 
 For each intervention, users set the rules that make a district eligible: which indicators, which thresholds, and how they combine. Rules can be combined, for example urban districts plus a prevalence threshold. The map updates as rules change, and each set of rules is saved as a scenario.
 
 An AI assistant can help build the plan. Users describe the rules in plain language, or upload documents such as the NSP, GC8 documents or the WHO SNT manual, and the assistant proposes scenario rules that the user reviews and adjusts. It can also help import existing NSP or GC8 scenarios into SNT Explorer, so they can be compared with new ones.
-
-![Screenshot 2026-11-09 at 12.11.16.png](https://api.openhexa.org/files/snt-toolbox-docs/public/images/699334f73bda1a12.png)
 
 ## How are costs calculated?
 
@@ -91,7 +85,7 @@ Costs update automatically when the intervention mix changes. Each intervention 
 
 ## Where do impact estimates come from?
 
-From modelling partners, currently Swiss TPH. The toolbox does not run impact models itself. Model outputs (cases, severe cases, prevalence reduction) are uploaded into SNT Explorer, where users compare scenarios side by side on impact and cumulative cost.
+From modelling partners, such as Swiss TPH. The toolbox does not run impact models itself. Model outputs (cases, severe cases, prevalence reduction) are uploaded into SNT Explorer, where users compare scenarios side by side on impact and cumulative cost.
 
 ## What the toolbox does not do yet
 
