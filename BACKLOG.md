@@ -39,4 +39,10 @@ as a step (and remove it from here).
 - **Phone layout.** The site has a phone layout (ADR 0007: 360px, drawer menu) but the site is not meant
   for phone users and it was not checked on a phone (2026-12-08). Decide whether to keep supporting it
   or drop the 360px requirement from ADR 0007.
+- **Boxes ("Good to know", "Important").** Proposed 2026-12-14, after ADR 0009: a quote block whose
+  first words are a bold label from a fixed list becomes a box. `**Good to know:**` → info box,
+  `**Important:**` or `**Be aware:**` → warning box, `**Tip:**` → tip box; the label is kept as the box
+  title, any other quote stays a quote. The sync writes GitHub's alert syntax (`> [!NOTE]`,
+  `> [!WARNING]`, `> [!TIP]`) so the `.md` files show as boxes on GitHub too; the generator renders
+  them. Labels per language (French doc). Needs a new ADR (or an update of 0009 by a new one).
 - **Link checker in CI.** Fail the PR build on broken internal (and possibly external) links.

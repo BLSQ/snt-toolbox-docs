@@ -131,7 +131,9 @@ Show the user, and **stop until they say yes**:
 - tabs added, removed or renamed, and pages renumbered;
 - for each page whose text would change, a short summary of what changes (decode the tab's `.b64` and
   compare it with the current page; ignore changes to image links only);
-- images to upload, and anything under "Did not convert cleanly".
+- images to upload, and anything under "Did not convert cleanly";
+- the placeholders left out (the script's "placeholder left out" notes, ADR 0009), so the user sees
+  what will not be on the site.
 
 Ask in plain words: "Publish this content to the site's source? (the repo is public)". Only after a clear
 yes, run the real sync:
@@ -147,7 +149,7 @@ check, not the approval itself.
 It names each image by its content (`<first 16 hex of SHA-256>.<ext>`), uploads it to
 `public/images/` in the OpenHEXA workspace if it is not there yet (never overwrites, never deletes), then
 writes `docs/src/<lang>/NN-<slug>.md`, or `NN.MM-<slug>.md` for a sub-tab (header comment,
-`# <tab name>`, body), with images linked to
+`# <tab name>`, body), leaves out blocks that start with a `[… placeholder …]` tag (ADR 0009), with images linked to
 `https://api.openhexa.org/files/snt-toolbox-docs/public/images/<name>`, links tab chips to
 `./<slug>.html`, deletes generated pages whose tab is gone (pages without the header are left alone) and
 removes any leftover files in `docs/src/assets/<lang>/` (where images used to be stored).
