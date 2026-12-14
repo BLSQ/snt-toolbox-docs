@@ -21,7 +21,7 @@ OpenHEXA and SNT Explorer work together, but each can also be used on its own.
 
 | Option | Component | What it does | Suits |
 | --- | --- | --- | --- |
-| Data analysis only | OpenHEXA | The analytical backbone on top of the NMDR or HMIS. Pipelines keep the SNT analyses up to date as new routine data come in. Cleaned data and results can be reintroduced into the NMDR if needed; this is not automatic and is set up with each country. Analysts can add their own analyses and dashboards, including with AI prompts. | Programmes that want their SNT analyses updated continuously from routine data, and plan with other tools. |
+| Data analysis only | OpenHEXA | The analytical backbone on top of the NMDR or HMIS. Pipelines keep the SNT analyses up to date as new routine data come in. Analysts can add their own analyses and dashboards, including with AI prompts. | Programmes that want their SNT analyses updated continuously from routine data, and plan with other tools. |
 | Full workflow | OpenHEXA and SNT Explorer | Pipelines prepare the data and indicators; SNT Explorer uses the results for stratification, budgeting and scenario comparison. | Programmes that want analyses and plans updated as new routine data come in. |
 | Decision-making platform only | SNT Explorer | Data and analyses are prepared elsewhere (own scripts, partners) and uploaded as layers, then used for stratification, budgeting and scenario comparison. | Teams that already run their own analyses, or that start by replicating an existing NSP or GC8. |
 
@@ -31,12 +31,12 @@ A programme can start with one option and move to the full workflow later.
 
 - [What the toolbox does](./what-the-toolbox-does.html): which parts of the SNT process the toolbox covers, what can be adjusted, and what it does not do yet. Start here.
 - The SNT steps, one page each:
-  - [1. Data orchestration and analysis](./data-orchestration-and-analysis.html)
-  - [2. Importing and reviewing data](./importing-and-reviewing-data.html)
-  - [3. Creating composite risk scores](./creating-composite-risk-scores.html)
-  - [4. Configuring interventions](./configuring-interventions.html)
-  - [5. Setting up the budget](./setting-up-the-budget.html)
-  - [6. Building a scenario](./building-a-scenario.html)
+  - 1\. Data orchestration and analysis
+  - [2. Load and review data](./load-and-review-data.html)
+  - [3. Create risk strata](./create-risk-strata.html)
+  - [4. Set up interventions](./set-up-interventions.html)
+  - [5. Set up costs](./set-up-costs.html)
+  - [6. Build and compare scenarios](./build-and-compare-scenarios.html)
 - [FAQ](./faq.html): hosting, cost, data ownership and other common questions.
 
 Try SNT Explorer on the [demo site](https://demo.snt-toolbox.org/) (username and password: demo), or see [snt-toolbox.org](https://www.snt-toolbox.org).
