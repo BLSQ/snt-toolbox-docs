@@ -257,6 +257,44 @@ marked.use({
   },
 });
 
+// Captions (ADR 0009): a quote whose whole text is in italics, right under a paragraph that holds
+// only an image, is that image's caption. renderMarkdown() turns the pair into one "figure" token.
+marked.use({
+  extensions: [
+    {
+      name: "figure",
+      renderer(token) {
+        const image = this.parser.parseInline(token.image.tokens);
+        const caption = this.parser.parseInline(token.caption.tokens);
+        return `<figure>${image}<figcaption>${caption}</figcaption></figure>\n`;
+      },
+    },
+  ],
+});
+
+// The one token in a list, ignoring blank lines and whitespace; null if there are several.
+function onlyToken(tokens = []) {
+  const real = tokens.filter((t) => t.type !== "space" && !(t.type === "text" && !t.raw.trim()));
+  return real.length === 1 ? real[0] : null;
+}
+
+function renderMarkdown(markdown) {
+  const tokens = marked.lexer(markdown);
+  for (let i = 0; i < tokens.length; i++) {
+    const para = tokens[i];
+    if (para.type !== "paragraph" || onlyToken(para.tokens)?.type !== "image") continue;
+    let j = i + 1;
+    while (tokens[j]?.type === "space") j++;
+    const quote = tokens[j];
+    if (quote?.type !== "blockquote") continue;
+    const inner = onlyToken(quote.tokens);
+    const em = inner?.type === "paragraph" ? onlyToken(inner.tokens) : null;
+    if (em?.type !== "em") continue;
+    tokens.splice(i, j - i + 1, { type: "figure", raw: para.raw + quote.raw, image: para, caption: em });
+  }
+  return marked.parser(tokens);
+}
+
 function toHref(fromRelPath, toRelPath) {
   const fromDir = path.dirname(fromRelPath);
   const rel = path.relative(fromDir === "." ? "" : fromDir, toRelPath);
@@ -485,7 +523,7 @@ async function main() {
         label: strings.language,
       });
 
-      const contentHtml = marked.parse(page.markdownBody);
+      const contentHtml = renderMarkdown(page.markdownBody);
 
       const outFileAbs = path.join(langOutDir, page.outputRelPath);
       await ensureDir(path.dirname(outFileAbs));

@@ -524,6 +524,21 @@ a:hover {
   border-radius: 12px;
 }
 
+.prose figure {
+  margin: 24px 0;
+}
+
+.prose figure img {
+  margin: 0;
+}
+
+.prose figcaption {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.9em;
+  line-height: 1.5;
+}
+
 .prose hr {
   margin: 40px 0;
   border: 0;

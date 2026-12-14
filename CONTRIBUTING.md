@@ -12,6 +12,16 @@ and must **not be edited by hand**: any manual change is overwritten at the next
 
 To change the documentation, edit the Claude Doc.
 
+## Writing conventions in the Claude Doc
+
+The site reads a few conventions from the doc (ADR 0009):
+
+| You write in the doc | On the site |
+|----------------------|-------------|
+| A paragraph or quote block starting with `[Image placeholder: …]` (any bracketed tag with the word "placeholder") | Left out. The sync summary lists what was left out. |
+| A quote block, one paragraph, all in italics, right under a picture | The picture's caption, in small text under it |
+| A picture with alt text (a short description of what it shows) | Alt text for screen readers. Missing alt text is flagged by the sync. |
+
 ## Publishing changes
 
 1. **Edit the Claude Doc.** One tab = one page on the site; a sub-tab is a sub-page, listed under its tab

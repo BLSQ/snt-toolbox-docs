@@ -157,9 +157,29 @@ These checks run before the script's first OpenHEXA call, so they need no API ke
       one parent with the same `order`; sub-tabs named "Share results" under both parents. Error
       checks in `$S2` too: each must leave `$S2/docs/src/en/` as the previous run wrote it.
 - [x] User: commit. Steps 1 to 3 are one PR (branch `sub-pages`, opened at step 1). It changes no
-      content, so it can be merged before step 4.
+      content, so it can be merged before step 5.
 
-### Step 4 — Doc clean-up and first sync with sub-tabs (user)
+### Step 4 — Placeholders and captions (ADR 0009)
+
+Added 2026-12-14, before the first sync: the new tabs hold `[Image placeholder: …]` blocks, which
+would reach the site, and italic captions under pictures. Two pictures in "4. Check and clean routine
+data" have no alt text, which stopped the sync (`[image]` not recognised). Branch
+`placeholders-and-captions`. Boxes ("Good to know") are deferred to `BACKLOG.md`.
+
+- [x] `sync.mjs`: a paragraph or quote block starting with a `[… placeholder …]` tag is left out and
+      listed under "Notes"; `[image]` without alt text is accepted and flagged.
+- [x] `build-docs.mjs` + `styles.css`: a picture followed by a one-paragraph, all-italic quote renders
+      as `<figure>` + `<figcaption>`.
+- [x] ADR 0009, ADR index, `CONTRIBUTING.md` (writing conventions), `SKILL.md` (report the placeholders
+      left out), `BACKLOG.md` (boxes).
+- [x] Scratch tests: captions (picture + italic quote → figure; plain, partly italic, two-paragraph and
+      stand-alone italic quotes stay quotes; picture without alt). Sync on made-up tabs: four placeholder
+      blocks left out (in a quote, a plain paragraph, a two-paragraph quote, the last block); a bracketed
+      "placeholder" mid-quote kept; `[image]` without alt flagged in the dry run. Real build: 9 pages,
+      no page changes (none has a caption yet).
+- [ ] User: commit, PR, merge.
+
+### Step 5 — Doc clean-up and first sync with sub-tabs (user)
 
 Content work, in the Claude Doc, by the user. Found on 2026-12-11 (scan of all tabs):
 - Repoint the two mention chips to "OpenHEXA (original, to remove)" (Home step list; SNT Explorer ›
@@ -171,6 +191,9 @@ Content work, in the Claude Doc, by the user. Found on 2026-12-11 (scan of all t
   open comment threads (DHIS2/HMIS/NMDR naming, data dictionary link); then delete the old tab.
 - Sub-tab 2: "Is the data complete?" ends with "For example:" and nothing after it.
 
-- [ ] User: clean up the doc.
+- [x] User: clean up the doc (2026-12-14; the old tab, its text and comment threads are kept in the
+      private Claude Doc "Archive: OpenHEXA (original, to remove)").
+- Before syncing: step 4 merged. Expected in the dry run: the placeholders listed as left out, and
+  "no alt text" flags for the two pictures in "4. Check and clean routine data" unless alt text is added.
 - [ ] User: run `/sync-docs`, read the dry-run summary, approve. Agent: build, report, hand over git.
 - [ ] User: PR, CI build, merge; check the live site (both sections, one step page of each, FAQ).

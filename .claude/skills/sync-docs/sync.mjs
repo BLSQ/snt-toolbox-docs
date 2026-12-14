@@ -237,12 +237,29 @@ for (const t of tabs) {
   md = md.replace(/(?<![\\*\n])\*\*\*\*(?=[^\s*])/g, () => (joined++, ""));
   if (joined) note(t.name, `joined ${joined} split bold run(s)`);
 
-  // Images: placeholders come in document order, like the <media> blocks.
+  // Authors' placeholders ("[Image placeholder: diagram] The data flow …") mark content still to
+  // come. A paragraph or quote block that starts with a bracketed tag naming a placeholder is left
+  // out of the page (ADR 0009). The export escapes the brackets: "> **\[Image placeholder: …\]** …".
+  const PLACEHOLDER_BLOCK = /^(?:>\s*)?(?:[*_]{1,3})?\\?\[[^\]\n]*placeholder[^\]\n]*\]/i;
+  const parts = md.split(/(\n{2,})/); // block, blank lines, block, …
+  for (let i = 0; i < parts.length; i += 2) {
+    if (!PLACEHOLDER_BLOCK.test(parts[i])) continue;
+    const text = parts[i].replace(/\s+/g, " ").trim();
+    note(t.name, `placeholder left out: "${text.length > 90 ? text.slice(0, 90) + "…" : text}"`);
+    parts[i] = "";
+    if (i + 1 < parts.length) parts[i + 1] = "";
+    else if (i > 0) parts[i - 1] = "";
+  }
+  md = parts.join("");
+
+  // Images: placeholders come in document order, like the <media> blocks. An image without alt
+  // text is exported as "[image]", with one as "[image: <alt>]".
   let n = 0;
-  md = md.replace(/&#91;image: (.*?)\\\]/g, (all, alt) => {
+  md = md.replace(/&#91;image(?:: (.*?))?\\\]/g, (all, alt = "") => {
     const img = t.images?.[n++];
     if (!img) return all;
     images.set(img.name, img);
+    if (!alt.trim()) flag(t.name, `image ${n} has no alt text (add a short description of the picture in the doc)`);
     if (/\.(png|jpe?g|gif|webp)$/i.test(alt.trim())) flag(t.name, `image alt text is a file name: "${alt}" (write a description in the doc)`);
     return `![${alt}](${publicBase}${IMAGE_DIR}${img.name})`;
   });
