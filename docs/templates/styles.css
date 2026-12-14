@@ -1,6 +1,6 @@
 /* SNT Toolbox documentation: the "Hex atlas" look (ADR 0007).
-   Light values on :root; dark values when the reader chose dark (data-theme="dark"), or when the
-   system is dark and the reader did not choose light. The rail is dark in both themes. */
+   Light values on :root (the default); dark values only when the reader chose dark with the toggle
+   (data-theme="dark", ADR 0010). The rail is dark in both themes. */
 
 :root {
   --purple: #673ab7;
@@ -9,7 +9,7 @@
   --font-text: "Mulish", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   --font-code: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --hexagon: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  --rail-width: 290px;
+  --rail-width: 340px;
   --topbar-height: 60px;
   --gutter: max(3vw, 16px);
   --reading-start: clamp(16px, 5vw, 72px);
@@ -43,24 +43,6 @@
   --rail-edge: #30264a;
   --focus: #c3a8f7;
   --plus: #673ab7;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --bg: #120c1e;
-    --ink: #ece6f7;
-    --muted: #ada3c2;
-    --line: #30264a;
-    --soft: #1c1430;
-    --surface: #18112a;
-    --link: #c3a8f7;
-    --band: #2e1a5c;
-    --rail: #1a0f33;
-    --rail-edge: #30264a;
-    --focus: #c3a8f7;
-    --plus: #673ab7;
-  }
 }
 
 /* ---------- Base ---------- */
@@ -164,15 +146,7 @@ a:hover {
   display: block;
   width: auto;
   max-width: 100%;
-  height: 40px;
-}
-
-.brand__sub {
-  display: block;
-  margin-top: 8px;
-  padding-left: 2px;
-  font: 600 19px/1 var(--font-head);
-  color: #cfc3ea;
+  height: 58px;
 }
 
 .nav__group {
@@ -251,13 +225,15 @@ a:hover {
 
 /* ---------- Controls: language and theme ---------- */
 
+/* Fixed in the top-right corner: always visible, same spot on every page, takes no space. */
 .top {
+  position: fixed;
+  top: 14px;
+  right: var(--gutter);
+  z-index: 20;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
   gap: 8px;
-  min-height: 72px;
-  padding: 14px var(--gutter);
 }
 
 .lang {
@@ -265,6 +241,7 @@ a:hover {
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface);
+  box-shadow: 0 2px 10px rgba(29, 21, 48, 0.14);
 }
 
 .lang a {
@@ -298,6 +275,7 @@ a:hover {
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface);
+  box-shadow: 0 2px 10px rgba(29, 21, 48, 0.14);
   color: var(--ink);
   cursor: pointer;
 }
@@ -327,16 +305,6 @@ a:hover {
   display: block;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .tbtn .i-moon {
-    display: none;
-  }
-
-  :root:not([data-theme="light"]) .tbtn .i-sun {
-    display: block;
-  }
-}
-
 /* ---------- Home banner ---------- */
 
 .hero {
@@ -344,7 +312,7 @@ a:hover {
   display: flex;
   align-items: center;
   min-height: 340px;
-  margin: 0 var(--gutter);
+  margin: 72px var(--gutter) 0;
   overflow: hidden;
   border-radius: 22px;
   background: var(--band);
@@ -419,7 +387,7 @@ a:hover {
   row-gap: 6px;
   max-width: 760px;
   box-sizing: content-box;
-  padding: 24px var(--gutter) 0 var(--reading-start);
+  padding: 72px var(--gutter) 0 var(--reading-start);
 }
 
 /* A sub-page's link to its parent: a line of its own above the badge and title. */
@@ -915,12 +883,7 @@ a:hover {
   }
 
   .brand__logo {
-    height: 32px;
-  }
-
-  .brand__sub {
-    margin-top: 6px;
-    font-size: 16px;
+    height: 40px;
   }
 
   .nav-overlay {
@@ -939,13 +902,16 @@ a:hover {
     pointer-events: auto;
   }
 
+  /* In the top bar, on its right. */
   .top {
-    min-height: 0;
-    padding: 12px var(--gutter);
+    top: calc((var(--topbar-height) - 44px) / 2);
+    right: 12px;
+    z-index: 31;
   }
 
   .hero {
     min-height: 0;
+    margin-top: 16px;
     border-radius: 18px;
   }
 
@@ -955,7 +921,7 @@ a:hover {
 
   .page-head {
     column-gap: 12px;
-    padding-top: 12px;
+    padding-top: 24px;
   }
 
   .hx--title {
