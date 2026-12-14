@@ -81,7 +81,7 @@ The browser tab shows the site name (`siteName` in the interface text) on the ho
 
 ### Interface text
 
-Text that belongs to the site rather than to a page (site name, "Documentation" under the logo, labels)
+Text that belongs to the site rather than to a page (site name, banner text, labels)
 lives in `docs/templates/i18n/<lang>.json` and is written into the template wherever it says `{{t:key}}`.
 `en.json` is required; another language's file overrides it key by key, so a missing key falls back to
 English. A `{{t:key}}` with no value in `en.json` stops the build with `Missing interface string "key"`.
@@ -109,9 +109,10 @@ card, with the column heading above each cell (the generator writes it in a `dat
 
 ### Light and dark mode
 
-The site follows the system setting. The toggle (top right) overrides it and keeps the choice in
-`localStorage` under `snt-theme` (`light` or `dark`). A small script in the page `<head>` applies a stored
-choice before the page is drawn. Without JavaScript the toggle is hidden and the system setting applies.
+The site is light by default, whatever the system setting (ADR 0010). The toggle floats in the top-right
+corner of every page (in the top bar on narrow screens) and keeps the choice in `localStorage` under
+`snt-theme` (`light` or `dark`). A small script in the page `<head>` applies a stored dark choice before
+the page is drawn. Without JavaScript the toggle is hidden and the site is light.
 
 ### Language switcher
 

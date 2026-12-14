@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{{pageTitle}}</title>
     <script>
-      // Before first paint: mark JavaScript as on, apply a stored theme (no flash).
+      // Before first paint: mark JavaScript as on, apply a stored theme (no flash). Default: light.
       (function () {
         var root = document.documentElement;
         root.classList.add("js");
         try {
           var theme = localStorage.getItem("snt-theme");
-          if (theme === "light" || theme === "dark") root.setAttribute("data-theme", theme);
+          if (theme === "dark") root.setAttribute("data-theme", theme);
         } catch (e) {}
       })();
     </script>
@@ -43,7 +43,6 @@
         <div class="rail__head">
           <a class="brand" href="{{homeHref}}">
             <img class="brand__logo" src="{{logoHref}}" alt="SNT Toolbox" width="800" height="188" />
-            <span class="brand__sub">{{t:brandSubtitle}}</span>
           </a>
           <label class="rail__close" for="nav-toggle" title="{{t:closeMenu}}" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">

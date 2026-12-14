@@ -1,19 +1,16 @@
 // SNT Toolbox documentation: theme toggle and the Home banner's hexagon map.
 // The site works without this script: navigation is plain links and a CSS drawer, and the
-// theme follows the system setting. An inline script in <head> applies a stored theme
-// before first paint; this one runs after the page is parsed (defer).
+// theme is light. An inline script in <head> applies a stored dark choice before first
+// paint; this one runs after the page is parsed (defer). Light is the default (ADR 0010).
 (function () {
   "use strict";
 
   var root = document.documentElement;
-  var systemDark = window.matchMedia("(prefers-color-scheme: dark)");
   var STORAGE_KEY = "snt-theme";
 
-  // The theme in effect: the stored choice (data-theme), else the system setting.
+  // The theme in effect: dark only when the reader chose it (data-theme), else light.
   function effectiveTheme() {
-    var chosen = root.getAttribute("data-theme");
-    if (chosen === "light" || chosen === "dark") return chosen;
-    return systemDark.matches ? "dark" : "light";
+    return root.getAttribute("data-theme") === "dark" ? "dark" : "light";
   }
 
   // Banner hexagon map: cells in five purple shades, fading in from the right
@@ -80,12 +77,6 @@
       drawHex();
     });
   }
-
-  // With no stored choice, follow the system setting live.
-  systemDark.addEventListener("change", function () {
-    syncToggle();
-    drawHex();
-  });
 
   if (hexmap && "ResizeObserver" in window) new ResizeObserver(drawHex).observe(hexmap);
 

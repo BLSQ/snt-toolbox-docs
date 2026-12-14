@@ -33,8 +33,7 @@ as a step (and remove it from here).
   in the doc; check the output the first time they do. (Sub-tabs appeared in December 2026: `PLAN.md`,
   ADR 0008.)
 - **Theme toggle without JavaScript.** With JavaScript off, the light/dark toggle is hidden and the site
-  follows the system setting (ADR 0007, by design: the choice is stored by the script). Noted 2026-12-08
-  to revisit. Options: keep as is; or a CSS-only toggle (hidden checkbox) that switches the theme for the
+  is light (ADR 0010; the choice is stored by the script). Noted 2026-12-08 to revisit. Options: keep as is; or a CSS-only toggle (hidden checkbox) that switches the theme for the
   current page but cannot remember it across pages.
 - **Phone layout.** The site has a phone layout (ADR 0007: 360px, drawer menu) but the site is not meant
   for phone users and it was not checked on a phone (2026-12-08). Decide whether to keep supporting it

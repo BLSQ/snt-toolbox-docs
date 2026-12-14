@@ -1,6 +1,6 @@
 # 0007. Site design: "Hex atlas" look, own CSS on the homemade generator
 
-- Status: accepted
+- Status: accepted (light/dark default, rail width and controls changed by [0010](0010-light-default-floating-controls.md))
 - Date: 2026-12-08
 - Supersedes: [0005](0005-minimal-ui-until-redesign.md)
 - Jira: SNT25-735
